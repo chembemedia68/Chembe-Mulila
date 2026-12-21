@@ -331,14 +331,14 @@ test('aggregateMonthlyWasteTrend adds completed recyclable and non-recyclable bo
     },
   ];
 
-  const series = aggregateMonthlyWasteTrend(sample);
+  const series = aggregateMonthlyWasteTrend(sample, new Date('2026-11-22T00:00:00Z'));
   assert.equal(series.length, 6);
   const nov = series.find((p) => p.monthKey === '2026-11');
   assert.ok(nov);
-  // Base Nov: 18 collected / 14 recycled + 20 plastic (recyclable) + 10 general (not recyclable), ignores En Route m3
-  assert.equal(nov.collectedKg, 48);
-  assert.equal(nov.recycledKg, 34);
-  assert.equal(nov.recoveryRatePct, 71);
+  // Real zero-baseline Nov: 20 plastic (recyclable) + 10 general (not recyclable), ignores En Route m3
+  assert.equal(nov.collectedKg, 30);
+  assert.equal(nov.recycledKg, 20);
+  assert.equal(nov.recoveryRatePct, 67);
 });
 
 import {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Camera,
   CheckCircle2,
@@ -19,6 +19,8 @@ import {
   saveAvatarPathToProfile,
   uploadUserFile,
 } from '../utils/supabaseStorage';
+import { generateUuid } from '../utils/supabaseDb';
+import { supabase } from '../supabaseClient.js';
 import { SignedImage } from './SignedImage';
 
 interface ProfileSettingsViewProps {
@@ -61,12 +63,27 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [pwFeedback, setPwFeedback] = useState<string | null>(null);
+  const [pwError, setPwError] = useState<boolean>(false);
+  const [pwUpdating, setPwUpdating] = useState<boolean>(false);
 
   const [supportSubject, setSupportSubject] = useState('');
   const [supportMessage, setSupportMessage] = useState('');
   const [supportSent, setSupportSent] = useState<string | null>(null);
 
   const [confirmDanger, setConfirmDanger] = useState<'deactivate' | 'delete' | null>(null);
+
+  useEffect(() => {
+    setFullName(user.fullName);
+    setPhone(user.phone);
+    setEmail(user.email);
+  }, [user.fullName, user.phone, user.email]);
+
+  const userInitials = (user.fullName || user.email || 'U')
+    .split(/[\s@]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('');
 
   const provinceObj =
     ZAMBIA_PROVINCES.find((p) => p.province === newProvince) ?? ZAMBIA_PROVINCES[0];
@@ -116,16 +133,16 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
     e.preventDefault();
     if (!newLabel.trim() || !newStreet.trim()) return;
     onAddAddress({
-      id: `addr-${Date.now()}`,
+      id: generateUuid(),
       label: newLabel.trim(),
       province: newProvince,
       district: newDistrict,
       township: newTownship.trim() || newDistrict,
       streetAddress: newStreet.trim(),
       landmark: newLandmark.trim() || 'Main entrance',
-      lat: -15.42,
-      lng: 28.32,
-      isDefault: false,
+      lat: -15.4167,
+      lng: 28.2833,
+      isDefault: user.savedAddresses.length === 0,
     });
     setNewLabel('');
     setNewStreet('');
@@ -173,12 +190,18 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
           >
             <h2 className="text-base font-bold">Personal Details & Photo</h2>
             <div className="mt-4 flex flex-wrap items-center gap-4">
-              <SignedImage
-                src={user.avatarUrl}
-                alt={user.fullName}
-                referrerPolicy="no-referrer"
-                className="h-16 w-16 rounded-full border border-slate-200 object-cover dark:border-[#2A3F34]"
-              />
+              {user.avatarUrl ? (
+                <SignedImage
+                  src={user.avatarUrl}
+                  alt={user.fullName || user.email}
+                  referrerPolicy="no-referrer"
+                  className="h-16 w-16 rounded-full border border-slate-200 object-cover dark:border-[#2A3F34]"
+                />
+              ) : (
+                <div className="flex h-16 w-16 items-center justify-center rounded-full border border-slate-200 bg-[#EAF4EE] text-lg font-bold text-[#0F7A4D] dark:border-[#2A3F34] dark:bg-[#1B3328] dark:text-emerald-300">
+                  {userInitials}
+                </div>
+              )}
               <label className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 px-3.5 text-xs font-semibold hover:bg-slate-50 dark:border-[#2A3F34] cursor-pointer">
                 <Camera className="h-4 w-4 text-[#0F7A4D]" />
                 <span>{avatarUploading ? 'Uploading...' : 'Change Profile Photo'}</span>
@@ -246,31 +269,35 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
               <h2 className="text-base font-bold">Saved Pickup Locations ({user.savedAddresses.length})</h2>
             </div>
 
-            <div className="mt-4 divide-y divide-slate-100 dark:divide-[#22342B]">
-              {user.savedAddresses.map((addr) => (
-                <div
-                  key={addr.id}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
-                >
-                  <div>
-                    <p className="font-semibold text-slate-900 dark:text-white">
-                      {addr.label} {addr.isDefault ? '· Default' : ''}
-                    </p>
-                    <p className="text-slate-600 dark:text-slate-400">
-                      {addr.streetAddress}, {addr.township}, {addr.district} ({addr.landmark})
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {!addr.isDefault && (
-                      <button
-                        type="button"
-                        onClick={() => onSetDefaultAddress(addr.id)}
-                        className="min-h-[34px] rounded-lg border border-slate-200 px-2.5 font-medium dark:border-[#2A3F34] cursor-pointer"
-                      >
-                        Set Default
-                      </button>
-                    )}
-                    {user.savedAddresses.length > 1 && (
+            {user.savedAddresses.length === 0 ? (
+              <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+                No saved pickup addresses yet. Add your first location below.
+              </p>
+            ) : (
+              <div className="mt-4 divide-y divide-slate-100 dark:divide-[#22342B]">
+                {user.savedAddresses.map((addr) => (
+                  <div
+                    key={addr.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-slate-900 dark:text-white">
+                        {addr.label} {addr.isDefault ? '· Default' : ''}
+                      </p>
+                      <p className="text-slate-600 dark:text-slate-400">
+                        {addr.streetAddress}, {addr.township}, {addr.district} ({addr.landmark})
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {!addr.isDefault && (
+                        <button
+                          type="button"
+                          onClick={() => onSetDefaultAddress(addr.id)}
+                          className="min-h-[34px] rounded-lg border border-slate-200 px-2.5 font-medium dark:border-[#2A3F34] cursor-pointer"
+                        >
+                          Set Default
+                        </button>
+                      )}
                       <button
                         type="button"
                         aria-label={`Delete ${addr.label}`}
@@ -279,11 +306,11 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
-                    )}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
 
             <form
               onSubmit={handleAddAddressSubmit}
@@ -386,20 +413,43 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => {
+              disabled={pwUpdating}
+              onClick={async () => {
                 if (newPassword.length < 6) {
+                  setPwError(true);
                   setPwFeedback('New password must be at least 6 characters.');
                   return;
                 }
-                setPwFeedback('Password updated securely.');
-                setCurrentPassword('');
-                setNewPassword('');
+                setPwUpdating(true);
+                setPwError(false);
+                setPwFeedback(null);
+                try {
+                  const { error } = await supabase.auth.updateUser({ password: newPassword });
+                  if (error) {
+                    setPwError(true);
+                    setPwFeedback(error.message);
+                    return;
+                  }
+                  setPwError(false);
+                  setPwFeedback('Password updated securely.');
+                  setCurrentPassword('');
+                  setNewPassword('');
+                } catch (err) {
+                  setPwError(true);
+                  setPwFeedback(err instanceof Error ? err.message : 'Unable to update password.');
+                } finally {
+                  setPwUpdating(false);
+                }
               }}
-              className="mt-3 min-h-[40px] rounded-xl border border-slate-200 px-4 text-xs font-semibold hover:bg-slate-50 dark:border-[#2A3F34] cursor-pointer"
+              className="mt-3 min-h-[40px] rounded-xl border border-slate-200 px-4 text-xs font-semibold hover:bg-slate-50 disabled:opacity-60 dark:border-[#2A3F34] cursor-pointer"
             >
-              Update Password
+              {pwUpdating ? 'Updating...' : 'Update Password'}
             </button>
-            {pwFeedback && <p className="mt-2 text-xs text-[#0F7A4D]">{pwFeedback}</p>}
+            {pwFeedback && (
+              <p className={`mt-2 text-xs ${pwError ? 'text-red-600 dark:text-red-400' : 'text-[#0F7A4D] dark:text-emerald-400'}`}>
+                {pwFeedback}
+              </p>
+            )}
           </section>
         </div>
 
@@ -584,7 +634,7 @@ export const ProfileSettingsView: React.FC<ProfileSettingsViewProps> = ({
             <p className="mt-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
               {confirmDanger === 'deactivate'
                 ? 'Your scheduled recurring pickups will be paused and you will be signed out until you reactivate.'
-                : 'This erases your local household profile, saved addresses, and EcoPoints session data.'}
+                : 'This permanently deletes your profile data, saved addresses, bookings, and EcoPoints records from your account.'}
             </p>
             <div className="mt-5 flex justify-end gap-3">
               <button

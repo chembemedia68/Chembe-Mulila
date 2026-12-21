@@ -3,7 +3,6 @@ import {
   ArrowRight,
   Bell,
   CheckCircle2,
-  Fingerprint,
   Globe,
   Leaf,
   Lock,
@@ -69,20 +68,20 @@ export const OnboardingAuth: React.FC<OnboardingAuthProps> = ({
 
   const [authTab, setAuthTab] = useState<'signin' | 'register'>('signin');
   const [authMethod, setAuthMethod] = useState<'phone' | 'email'>('email');
-  const [fullName, setFullName] = useState('Mwamba Chanda');
+  const [fullName, setFullName] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [rememberSession, setRememberSession] = useState(true);
-  const [biometricEnabled, setBiometricEnabled] = useState(true);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
-  const [otpCode, setOtpCode] = useState('482910');
+  const [otpCode, setOtpCode] = useState('');
   const [resendTimer, setResendTimer] = useState(30);
   const [otpNotice, setOtpNotice] = useState<string | null>(null);
 
-  const [resetEmailOrPhone, setResetEmailOrPhone] = useState('+260 977 845 312');
+  const [resetEmailOrPhone, setResetEmailOrPhone] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [resetStatus, setResetStatus] = useState<string | null>(null);
 
@@ -136,7 +135,7 @@ export const OnboardingAuth: React.FC<OnboardingAuthProps> = ({
     setAuthMethod(nextMethod);
     setAuthError(null);
     setAuthNotice(null);
-    setIdentifier(nextMethod === 'phone' ? '+260 977 845 312' : '');
+    setIdentifier('');
   };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -165,7 +164,15 @@ export const OnboardingAuth: React.FC<OnboardingAuthProps> = ({
         if (authTab === 'register') {
           onSignupStateChange?.(true);
           try {
-            const { data, error } = await supabase.auth.signUp({ email, password });
+            const { data, error } = await supabase.auth.signUp({
+              email,
+              password,
+              options: {
+                data: {
+                  full_name: fullName.trim() || undefined,
+                },
+              },
+            });
             if (error) {
               setAuthError(error.message);
               return;
@@ -221,56 +228,63 @@ export const OnboardingAuth: React.FC<OnboardingAuthProps> = ({
       }
     }
 
-    if (authTab === 'register') {
+    setAuthSubmitting(true);
+    try {
+      const cleanPhone = identifier.trim();
+      const { error } = await supabase.auth.signInWithOtp({ phone: cleanPhone });
+      if (error) {
+        setAuthError(
+          'SMS authentication is not enabled for this project yet. Please sign in or register using your email address.'
+        );
+        return;
+      }
       setResendTimer(30);
-      setOtpNotice(`6-digit SMS OTP dispatched to ${identifier} (demo code: 482910).`);
+      setOtpNotice(`A 6-digit SMS verification code was sent to ${cleanPhone}.`);
       setStage('otp');
-      return;
+    } catch {
+      setAuthError(
+        'SMS authentication is unavailable right now. Please continue with your email address.'
+      );
+    } finally {
+      setAuthSubmitting(false);
     }
-
-    onCompleteAuth({
-      phone: identifier,
-      language,
-      province,
-      district,
-      gpsPermission,
-      notificationsEnabled,
-      rememberSession,
-      biometricEnabled,
-    });
   };
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
+  const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d{6}$/.test(otpCode.trim())) {
       setAuthError('Enter the 6-digit verification code sent via SMS.');
       return;
     }
     setAuthError(null);
-    onCompleteAuth({
-      fullName: fullName.trim() || 'Mwamba Chanda',
-      phone: authMethod === 'phone' ? identifier : '+260 977 845 312',
-      email: authMethod === 'email' ? identifier : 'mwamba.chanda@iclean.zm',
-      language,
-      province,
-      district,
-      gpsPermission,
-      notificationsEnabled,
-      rememberSession,
-      biometricEnabled,
-    });
-  };
-
-  const handleBiometricSignIn = () => {
-    onCompleteAuth({
-      language,
-      province,
-      district,
-      gpsPermission,
-      notificationsEnabled,
-      rememberSession: true,
-      biometricEnabled: true,
-    });
+    setAuthSubmitting(true);
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        phone: identifier.trim(),
+        token: otpCode.trim(),
+        type: 'sms',
+      });
+      if (error || !data.session) {
+        setAuthError(error?.message || 'Invalid or expired verification code.');
+        return;
+      }
+      onCompleteAuth({
+        fullName: fullName.trim() || undefined,
+        phone: data.user?.phone ?? identifier.trim(),
+        email: data.user?.email ?? undefined,
+        language,
+        province,
+        district,
+        gpsPermission,
+        notificationsEnabled,
+        rememberSession,
+        biometricEnabled,
+      });
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Unable to verify SMS code.');
+    } finally {
+      setAuthSubmitting(false);
+    }
   };
 
   return (
@@ -718,7 +732,7 @@ export const OnboardingAuth: React.FC<OnboardingAuthProps> = ({
                           type="text"
                           value={fullName}
                           onChange={(e) => setFullName(e.target.value)}
-                          placeholder="e.g. Mwamba Chanda"
+                          placeholder="Enter your full name"
                           className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 text-sm dark:border-[#2A3F34] dark:bg-[#0F1A15]"
                         />
                       </div>
@@ -737,7 +751,7 @@ export const OnboardingAuth: React.FC<OnboardingAuthProps> = ({
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
                         placeholder={
-                          authMethod === 'phone' ? '+260 977 845 312' : 'name@example.zm'
+                          authMethod === 'phone' ? '+260 9XX XXX XXX' : 'you@example.com'
                         }
                         className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 text-sm dark:border-[#2A3F34] dark:bg-[#0F1A15]"
                       />
@@ -826,19 +840,6 @@ export const OnboardingAuth: React.FC<OnboardingAuthProps> = ({
                       </p>
                     )}
                   </form>
-
-                  {authTab === 'signin' && (
-                    <div className="mt-4 flex flex-col gap-2 border-t border-slate-200 pt-4 dark:border-[#22342B]">
-                      <button
-                        type="button"
-                        onClick={handleBiometricSignIn}
-                        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-[#2A3F34] dark:text-slate-200 dark:hover:bg-[#1C2C24] cursor-pointer"
-                      >
-                        <Fingerprint className="h-4 w-4 text-[#0F7A4D]" />
-                        <span>Quick Biometric Login (Mwamba Chanda)</span>
-                      </button>
-                    </div>
-                  )}
                 </div>
               )}
 
@@ -875,9 +876,14 @@ export const OnboardingAuth: React.FC<OnboardingAuthProps> = ({
                     <button
                       type="button"
                       disabled={resendTimer > 0}
-                      onClick={() => {
+                      onClick={async () => {
                         setResendTimer(30);
-                        setOtpNotice(`New SMS code sent to ${identifier} (demo: 482910).`);
+                        const { error } = await supabase.auth.signInWithOtp({ phone: identifier.trim() });
+                        setOtpNotice(
+                          error
+                            ? error.message
+                            : `New SMS verification code sent to ${identifier.trim()}.`
+                        );
                       }}
                       className="font-semibold text-[#0F7A4D] disabled:text-slate-400 cursor-pointer"
                     >
@@ -908,32 +914,50 @@ export const OnboardingAuth: React.FC<OnboardingAuthProps> = ({
                   </div>
                   <h1 className="text-2xl font-bold">Forgot Password</h1>
                   <p className="text-sm text-slate-600 dark:text-slate-400">
-                    Enter your registered Zambian phone number or email to receive a reset code.
+                    Enter your registered email address to receive a password reset link.
                   </p>
                   <input
-                    type="text"
+                    type="email"
                     value={resetEmailOrPhone}
                     onChange={(e) => setResetEmailOrPhone(e.target.value)}
-                    aria-label="Registered phone or email"
+                    placeholder="you@example.com"
+                    aria-label="Registered email"
                     className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 text-sm dark:border-[#2A3F34] dark:bg-[#0F1A15]"
                   />
+                  {resetStatus && (
+                    <p className="rounded-xl bg-[#EAF4EE] px-3.5 py-2.5 text-xs font-medium text-[#0F7A4D] dark:bg-[#1B3328] dark:text-emerald-300">
+                      {resetStatus}
+                    </p>
+                  )}
                   <div className="flex items-center justify-between gap-3">
                     <button
                       type="button"
-                      onClick={() => setStage('auth')}
+                      onClick={() => {
+                        setResetStatus(null);
+                        setStage('auth');
+                      }}
                       className="min-h-[44px] px-3 text-sm font-medium text-slate-600 cursor-pointer"
                     >
                       Back to Sign In
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setResetStatus(`Reset verification sent to ${resetEmailOrPhone}.`);
-                        setStage('reset');
+                      onClick={async () => {
+                        const target = resetEmailOrPhone.trim();
+                        if (!target || !target.includes('@')) {
+                          setResetStatus('Please enter a valid email address.');
+                          return;
+                        }
+                        const { error } = await supabase.auth.resetPasswordForEmail(target);
+                        if (error) {
+                          setResetStatus(error.message);
+                          return;
+                        }
+                        setResetStatus(`Password reset link sent to ${target}. Check your inbox.`);
                       }}
                       className="min-h-[44px] rounded-xl bg-[#0F7A4D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0C643F] cursor-pointer"
                     >
-                      Send Reset Code
+                      Send Reset Link
                     </button>
                   </div>
                 </div>
@@ -962,12 +986,20 @@ export const OnboardingAuth: React.FC<OnboardingAuthProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       if (newPassword.length < 6) {
                         setResetStatus('Password must be at least 6 characters.');
                         return;
                       }
-                      setPassword(newPassword);
+                      const { error } = await supabase.auth.updateUser({ password: newPassword });
+                      if (error) {
+                        setResetStatus(error.message);
+                        return;
+                      }
+                      setPassword('');
+                      setNewPassword('');
+                      setResetStatus(null);
+                      setAuthNotice('Password updated. You can now sign in.');
                       setStage('auth');
                     }}
                     className="w-full min-h-[44px] rounded-xl bg-[#0F7A4D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#0C643F] cursor-pointer"

@@ -7,15 +7,15 @@ import {
   MapPin,
   ShieldAlert,
 } from 'lucide-react';
-import { ASSETS, WASTE_CATEGORIES, ZAMBIA_PROVINCES } from '../data/zambiaData';
+import { WASTE_CATEGORIES, ZAMBIA_PROVINCES } from '../data/zambiaData';
 import { DumpingReport, WasteCategoryId } from '../types/iclean';
 import { generateRefCode, getWasteCategoryInfo } from '../utils/wasteLogic';
 import {
   deleteStorageFile,
   isStoragePath,
-  saveDumpingPhotoToDb,
   uploadUserFile,
 } from '../utils/supabaseStorage';
+import { generateUuid } from '../utils/supabaseDb';
 import { InteractiveMap } from './InteractiveMap';
 import { SignedImage } from './SignedImage';
 
@@ -38,10 +38,10 @@ export const DumpingReportView: React.FC<DumpingReportViewProps> = ({
   const [district, setDistrict] = useState(defaultDistrict);
   const [locationDescription, setLocationDescription] = useState('');
   const [category, setCategory] = useState<WasteCategoryId>('plastic');
-  const [lat, setLat] = useState(-15.4241);
-  const [lng, setLng] = useState(28.3324);
-  const [draftReportId, setDraftReportId] = useState<string>(() => `dmp-${Date.now()}`);
-  const [photoUrl, setPhotoUrl] = useState(ASSETS.dumpingSample);
+  const [lat, setLat] = useState(-15.4167);
+  const [lng, setLng] = useState(28.2833);
+  const [draftReportId, setDraftReportId] = useState<string>(() => generateUuid());
+  const [photoUrl, setPhotoUrl] = useState('');
   const [photoUploading, setPhotoUploading] = useState(false);
   const [anonymous, setAnonymous] = useState(false);
   const [duplicateOfRef, setDuplicateOfRef] = useState('');
@@ -116,13 +116,12 @@ export const DumpingReportView: React.FC<DumpingReportViewProps> = ({
       status: 'Admin Review',
       createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
     };
-    void saveDumpingPhotoToDb(newReport.id, newReport.photoUrl);
     onSubmitReport(newReport);
     setSubmittedRef(ref);
     setLocationDescription('');
     setDuplicateOfRef('');
-    setDraftReportId(`dmp-${Date.now()}`);
-    setPhotoUrl(ASSETS.dumpingSample);
+    setDraftReportId(generateUuid());
+    setPhotoUrl('');
   };
 
   return (
@@ -261,12 +260,18 @@ export const DumpingReportView: React.FC<DumpingReportViewProps> = ({
             <div>
               <span className="mb-1.5 block text-xs font-semibold">Dumping Site Photo</span>
               <div className="flex items-center gap-3">
-                <SignedImage
-                  src={photoUrl}
-                  alt="Dumping evidence preview"
-                  referrerPolicy="no-referrer"
-                  className="h-14 w-20 rounded-lg border border-slate-200 object-cover dark:border-[#2A3F34]"
-                />
+                {photoUrl ? (
+                  <SignedImage
+                    src={photoUrl}
+                    alt="Dumping evidence preview"
+                    referrerPolicy="no-referrer"
+                    className="h-14 w-20 rounded-lg border border-slate-200 object-cover dark:border-[#2A3F34]"
+                  />
+                ) : (
+                  <div className="flex h-14 w-20 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400 dark:border-[#2A3F34] dark:bg-[#0F1A15]">
+                    <Camera className="h-4 w-4" />
+                  </div>
+                )}
                 <label className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold hover:bg-slate-50 dark:border-[#2A3F34] cursor-pointer">
                   <Camera className="h-3.5 w-3.5 text-[#0F7A4D]" />
                   <span>{photoUploading ? 'Uploading...' : 'Upload Photo'}</span>
@@ -290,7 +295,7 @@ export const DumpingReportView: React.FC<DumpingReportViewProps> = ({
                 type="text"
                 value={duplicateOfRef}
                 onChange={(e) => setDuplicateOfRef(e.target.value)}
-                placeholder="e.g. DMP-2026-30912"
+                placeholder="e.g. DMP-2026-123456"
                 className="w-full min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 font-mono-tabular text-xs dark:border-[#2A3F34] dark:bg-[#0F1A15]"
               />
             </div>
@@ -323,48 +328,60 @@ export const DumpingReportView: React.FC<DumpingReportViewProps> = ({
               <h2 className="text-base font-bold">My Reports & Escalation Status ({reports.length})</h2>
             </div>
 
-            <div className="mt-4 divide-y divide-slate-100 dark:divide-[#22342B]">
-              {reports.map((rep) => (
-                <div key={rep.id} className="py-4 first:pt-0 last:pb-0">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-mono-tabular text-xs font-semibold text-slate-800 dark:text-slate-200">
-                        {rep.reference} · {rep.status}
-                      </p>
-                      <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
-                        {getWasteCategoryInfo(rep.category).name} ({rep.district})
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                        {rep.locationDescription}
-                      </p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {rep.anonymous ? 'Anonymous submission' : 'Verified reporter'} ·{' '}
-                        {rep.authorityReferred}
-                      </p>
+            {reports.length === 0 ? (
+              <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+                No dumping reports submitted yet. Use the form to report an illegal dumping site.
+              </p>
+            ) : (
+              <div className="mt-4 divide-y divide-slate-100 dark:divide-[#22342B]">
+                {reports.map((rep) => (
+                  <div key={rep.id} className="py-4 first:pt-0 last:pb-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-mono-tabular text-xs font-semibold text-slate-800 dark:text-slate-200">
+                          {rep.reference} · {rep.status}
+                        </p>
+                        <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
+                          {getWasteCategoryInfo(rep.category).name} ({rep.district})
+                        </p>
+                        <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+                          {rep.locationDescription}
+                        </p>
+                        <p className="mt-1 text-xs text-slate-500">
+                          {rep.anonymous ? 'Anonymous submission' : 'Verified reporter'} ·{' '}
+                          {rep.authorityReferred}
+                        </p>
+                      </div>
+                      {rep.photoUrl ? (
+                        <SignedImage
+                          src={rep.photoUrl}
+                          alt={`Evidence for ${rep.reference}`}
+                          referrerPolicy="no-referrer"
+                          className="h-14 w-16 shrink-0 rounded-lg object-cover border border-slate-200 dark:border-[#2A3F34]"
+                        />
+                      ) : (
+                        <div className="flex h-14 w-16 shrink-0 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 text-slate-400 dark:border-[#2A3F34] dark:bg-[#0F1A15]">
+                          <Camera className="h-4 w-4" />
+                        </div>
+                      )}
                     </div>
-                    <SignedImage
-                      src={rep.photoUrl}
-                      alt={`Evidence for ${rep.reference}`}
-                      referrerPolicy="no-referrer"
-                      className="h-14 w-16 shrink-0 rounded-lg object-cover border border-slate-200 dark:border-[#2A3F34]"
-                    />
+                    <div className="mt-2.5 flex items-center justify-between text-xs">
+                      <span className="font-mono-tabular text-slate-500">
+                        {rep.lat.toFixed(4)}, {rep.lng.toFixed(4)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onFlagDuplicate(rep.id)}
+                        className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                      >
+                        <Flag className="h-3 w-3" />
+                        <span>Flag Duplicate</span>
+                      </button>
+                    </div>
                   </div>
-                  <div className="mt-2.5 flex items-center justify-between text-xs">
-                    <span className="font-mono-tabular text-slate-500">
-                      {rep.lat.toFixed(4)}, {rep.lng.toFixed(4)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onFlagDuplicate(rep.id)}
-                      className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-slate-900 dark:hover:text-white cursor-pointer"
-                    >
-                      <Flag className="h-3 w-3" />
-                      <span>Flag Duplicate</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       </div>

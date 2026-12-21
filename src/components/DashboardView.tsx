@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   Award,
   BookOpen,
@@ -20,7 +20,6 @@ import {
   I18N_STRINGS,
   SERVICE_ANNOUNCEMENTS,
 } from '../data/zambiaData';
-import { supabase } from '../supabaseClient.js';
 import { AppTab, PickupBooking, UserProfile } from '../types/iclean';
 import {
   computeEnvironmentalImpactSummary,
@@ -48,66 +47,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onOpenImpactCertificate,
 }) => {
   const t = I18N_STRINGS[user.language] || I18N_STRINGS.en;
-  const [authDisplayName, setAuthDisplayName] = useState<string | null>(null);
-  const [notesCount, setNotesCount] = useState<number | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-
-    const loadUserAndNotesCount = async () => {
-      const { data: userData } = await supabase.auth.getUser();
-      const authUser = userData?.user;
-      if (!active || !authUser) return;
-
-      const metaName =
-        typeof authUser.user_metadata?.full_name === 'string' &&
-        authUser.user_metadata.full_name.trim()
-          ? authUser.user_metadata.full_name.trim()
-          : authUser.email?.split('@')[0] || authUser.email || null;
-      if (metaName) {
-        setAuthDisplayName(metaName);
-      }
-
-      const fetchCount = async () => {
-        const { count, error } = await supabase
-          .from('notes')
-          .select('*', { count: 'exact', head: true })
-          .eq('user_id', authUser.id);
-        if (!active || error) return;
-        setNotesCount(count ?? 0);
-      };
-
-      await fetchCount();
-
-      channel = supabase
-        .channel(`dashboard-notes-${authUser.id}`)
-        .on(
-          'postgres_changes',
-          {
-            event: '*',
-            schema: 'public',
-            table: 'notes',
-            filter: `user_id=eq.${authUser.id}`,
-          },
-          () => {
-            void fetchCount();
-          }
-        )
-        .subscribe();
-    };
-
-    void loadUserAndNotesCount();
-
-    return () => {
-      active = false;
-      if (channel) {
-        void supabase.removeChannel(channel);
-      }
-    };
-  }, []);
-
-  const displayUserName = authDisplayName || user.fullName;
+  const displayUserName = user.fullName || user.email.split('@')[0] || 'Account';
+  const initials = displayUserName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('');
 
   const activeStatuses = ['Pending', 'Confirmed', 'Assigned', 'En Route', 'Arrived', 'Collecting'];
   const activeBookings = bookings.filter((b) => activeStatuses.includes(b.status));
@@ -130,22 +76,29 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
               <MapPin className="h-3.5 w-3.5 text-[#0F7A4D] dark:text-emerald-400" />
               <span>
-                {user.township}, {user.district} District · {user.province} Province
+                {user.township ? `${user.township}, ` : ''}
+                {user.district} District · {user.province} Province
               </span>
               <span aria-hidden="true">·</span>
               <span className="font-mono-tabular">
-                {user.gpsPermission ? 'GPS -15.4212, 28.3298' : 'Manual Location'}
+                {user.gpsPermission ? 'GPS Enabled' : 'Manual Location'}
               </span>
             </div>
 
             <div className="mt-4 flex items-center gap-4">
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-slate-100 dark:border-[#2A3F34]">
-                <SignedImage
-                  src={user.avatarUrl}
-                  alt={displayUserName}
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover"
-                />
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-[#EAF4EE] dark:border-[#2A3F34] dark:bg-[#193226]">
+                {user.avatarUrl ? (
+                  <SignedImage
+                    src={user.avatarUrl}
+                    alt={displayUserName}
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-base font-bold text-[#0F7A4D] dark:text-emerald-300">
+                    {initials || 'U'}
+                  </div>
+                )}
               </div>
               <div>
                 <p className="text-xs font-semibold text-[#0F7A4D] dark:text-emerald-400">
@@ -154,11 +107,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white [text-wrap:balance]">
                   {displayUserName}
                 </h1>
-                {notesCount !== null && (
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Notes: <span className="font-mono-tabular font-semibold">{notesCount}</span>
-                  </p>
-                )}
               </div>
             </div>
 

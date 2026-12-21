@@ -14,7 +14,6 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  ASSETS,
   COLLECTORS,
   WASTE_CATEGORIES,
   ZAMBIA_PROVINCES,
@@ -39,6 +38,7 @@ import {
   saveBookingPhotosToDb,
   uploadUserFile,
 } from '../utils/supabaseStorage';
+import { generateUuid } from '../utils/supabaseDb';
 import { InteractiveMap } from './InteractiveMap';
 import { SignedImage } from './SignedImage';
 
@@ -78,36 +78,39 @@ export const BookingView: React.FC<BookingViewProps> = ({
       setCategory(initialCategory);
     }
   }, [initialCategory]);
+  const todayIso = new Date().toISOString().slice(0, 10);
   const [quantityLabel, setQuantityLabel] = useState(
-    repeatBooking?.quantityLabel ?? '3 sorted bags'
+    repeatBooking?.quantityLabel ?? ''
   );
   const [estimatedWeightKg, setEstimatedWeightKg] = useState<number>(
     repeatBooking?.estimatedWeightKg ?? 15
   );
   const [draftBookingId, setDraftBookingId] = useState<string>(
-    () => repeatBooking?.id ?? `bk-${Date.now()}`
+    () => generateUuid()
   );
   const [photoUrls, setPhotoUrls] = useState<string[]>(
-    repeatBooking?.photoUrls?.length ? repeatBooking.photoUrls : [ASSETS.heroLusaka]
+    repeatBooking?.photoUrls?.length ? repeatBooking.photoUrls : []
   );
   const [photoUploading, setPhotoUploading] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
-  const [locationMode, setLocationMode] = useState<'gps' | 'manual' | 'saved'>('saved');
+  const [locationMode, setLocationMode] = useState<'gps' | 'manual' | 'saved'>(
+    user.savedAddresses.length > 0 ? 'saved' : 'manual'
+  );
   const [selectedSavedId, setSelectedSavedId] = useState(defaultAddr?.id ?? '');
   const [province, setProvince] = useState(repeatBooking?.province ?? user.province);
   const [district, setDistrict] = useState(repeatBooking?.district ?? user.district);
   const [township, setTownship] = useState(repeatBooking?.township ?? user.township);
   const [address, setAddress] = useState(
-    repeatBooking?.address ?? defaultAddr?.streetAddress ?? 'Plot 14B Twin Palm Road'
+    repeatBooking?.address ?? defaultAddr?.streetAddress ?? ''
   );
   const [landmark, setLandmark] = useState(
-    repeatBooking?.landmark ?? defaultAddr?.landmark ?? 'Opposite Kabulonga Centro Mall'
+    repeatBooking?.landmark ?? defaultAddr?.landmark ?? ''
   );
-  const [lat, setLat] = useState(repeatBooking?.lat ?? defaultAddr?.lat ?? -15.4212);
-  const [lng, setLng] = useState(repeatBooking?.lng ?? defaultAddr?.lng ?? 28.3298);
+  const [lat, setLat] = useState(repeatBooking?.lat ?? defaultAddr?.lat ?? -15.4167);
+  const [lng, setLng] = useState(repeatBooking?.lng ?? defaultAddr?.lng ?? 28.2833);
 
-  const [scheduledDate, setScheduledDate] = useState('2026-11-24');
+  const [scheduledDate, setScheduledDate] = useState(todayIso);
   const [scheduledTime, setScheduledTime] = useState('09:00 - 11:00');
   const [frequency, setFrequency] = useState<BookingFrequency>(
     repeatBooking?.frequency ?? 'One-time'
@@ -125,7 +128,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
 
   // Reschedule modal state
   const [rescheduleTarget, setRescheduleTarget] = useState<PickupBooking | null>(null);
-  const [rescheduleDate, setRescheduleDate] = useState('2026-11-26');
+  const [rescheduleDate, setRescheduleDate] = useState(todayIso);
   const [rescheduleTime, setRescheduleTime] = useState('10:00 - 12:00');
 
   const estimate = useMemo(
@@ -278,10 +281,10 @@ export const BookingView: React.FC<BookingViewProps> = ({
       createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
     };
 
-    void saveBookingPhotosToDb(newBooking.id, newBooking.photoUrls);
     onConfirmBooking(newBooking);
     setConfirmedBooking(newBooking);
-    setDraftBookingId(`bk-${Date.now()}`);
+    setDraftBookingId(generateUuid());
+    setPhotoUrls([]);
   };
 
   const manageableBookings = bookings.filter((b) =>
@@ -580,18 +583,24 @@ export const BookingView: React.FC<BookingViewProps> = ({
                 <label htmlFor="bk-saved-addr" className="mb-1 block text-xs font-semibold">
                   Select Saved Pickup Location
                 </label>
-                <select
-                  id="bk-saved-addr"
-                  value={selectedSavedId}
-                  onChange={(e) => handleSavedAddressChange(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 text-sm dark:border-[#2A3F34] dark:bg-[#0F1A15]"
-                >
-                  {user.savedAddresses.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.label} — {a.streetAddress} ({a.district})
-                    </option>
-                  ))}
-                </select>
+                {user.savedAddresses.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-slate-200 px-3.5 py-3 text-xs text-slate-500 dark:border-[#2A3F34] dark:text-slate-400">
+                    No saved addresses yet. Enter your address manually below or add one in Profile & Settings.
+                  </p>
+                ) : (
+                  <select
+                    id="bk-saved-addr"
+                    value={selectedSavedId}
+                    onChange={(e) => handleSavedAddressChange(e.target.value)}
+                    className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 text-sm dark:border-[#2A3F34] dark:bg-[#0F1A15]"
+                  >
+                    {user.savedAddresses.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.label} — {a.streetAddress} ({a.district})
+                      </option>
+                    ))}
+                  </select>
+                )}
               </div>
             )}
 
@@ -677,7 +686,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Plot 14B Twin Palm Road"
+                  placeholder="Plot number and street name"
                   className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 text-sm dark:border-[#2A3F34] dark:bg-[#0F1A15]"
                 />
                 {errors.address && (
@@ -693,7 +702,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                   type="text"
                   value={landmark}
                   onChange={(e) => setLandmark(e.target.value)}
-                  placeholder="e.g. Opposite Kabulonga Centro Mall"
+                  placeholder="e.g. Nearby mall, school, or junction"
                   className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 text-sm dark:border-[#2A3F34] dark:bg-[#0F1A15]"
                 />
               </div>

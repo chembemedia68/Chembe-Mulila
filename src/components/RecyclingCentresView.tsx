@@ -21,6 +21,7 @@ import {
   generateRefCode,
   getWasteCategoryInfo,
 } from '../utils/wasteLogic';
+import { generateUuid } from '../utils/supabaseDb';
 import { InteractiveMap } from './InteractiveMap';
 
 interface RecyclingCentresViewProps {
@@ -61,7 +62,7 @@ export const RecyclingCentresView: React.FC<RecyclingCentresViewProps> = ({
   const [reserveOpenId, setReserveOpenId] = useState<string | null>(null);
   const [dropCategory, setDropCategory] = useState<WasteCategoryId>('plastic');
   const [dropWeightKg, setDropWeightKg] = useState<number>(12);
-  const [dropDate, setDropDate] = useState('2026-11-27');
+  const [dropDate, setDropDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [dropWindow, setDropWindow] = useState('09:00 - 11:00');
   const [dropFeedback, setDropFeedback] = useState<string | null>(null);
 
@@ -460,7 +461,7 @@ export const RecyclingCentresView: React.FC<RecyclingCentresViewProps> = ({
                         const safeKg = Math.max(1, Number(dropWeightKg) || 1);
                         const ref = generateRefCode('DROP');
                         onCreateDropOffReservation({
-                          id: `drop-${Date.now()}`,
+                          id: generateUuid(),
                           reference: ref,
                           centreId: activeCentre.id,
                           centreName: activeCentre.name,
@@ -633,7 +634,7 @@ export const RecyclingCentresView: React.FC<RecyclingCentresViewProps> = ({
                       }}
                       className="min-h-[38px] rounded-xl bg-[#0F7A4D] px-3.5 text-xs font-semibold text-white hover:bg-[#0C643F] cursor-pointer"
                     >
-                      Simulate Weigh-In
+                      Check In Drop-Off
                     </button>
                     <button
                       type="button"

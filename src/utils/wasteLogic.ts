@@ -334,30 +334,45 @@ export interface MonthlyWasteTrendPoint {
   recoveryRatePct: number;
 }
 
-const BASE_6_MONTH_SERIES: {
-  monthKey: string;
-  monthLabel: string;
-  collectedKg: number;
-  recycledKg: number;
-}[] = [
-  { monthKey: '2026-06', monthLabel: 'Jun', collectedKg: 34, recycledKg: 24 },
-  { monthKey: '2026-07', monthLabel: 'Jul', collectedKg: 42, recycledKg: 31 },
-  { monthKey: '2026-08', monthLabel: 'Aug', collectedKg: 39, recycledKg: 32 },
-  { monthKey: '2026-09', monthLabel: 'Sep', collectedKg: 51, recycledKg: 43 },
-  { monthKey: '2026-10', monthLabel: 'Oct', collectedKg: 48, recycledKg: 41 },
-  { monthKey: '2026-11', monthLabel: 'Nov', collectedKg: 18, recycledKg: 14 },
+const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
+function buildLastSixMonths(referenceDate?: Date): { monthKey: string; monthLabel: string }[] {
+  const anchor = referenceDate ?? new Date();
+  const months: { monthKey: string; monthLabel: string }[] = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(anchor.getFullYear(), anchor.getMonth() - i, 1);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    months.push({
+      monthKey: `${yyyy}-${mm}`,
+      monthLabel: MONTH_NAMES[d.getMonth()],
+    });
+  }
+  return months;
+}
+
 export function aggregateMonthlyWasteTrend(
-  bookings: PickupBooking[]
+  bookings: PickupBooking[],
+  referenceDate?: Date
 ): MonthlyWasteTrendPoint[] {
+  const windowMonths = buildLastSixMonths(referenceDate);
   const buckets = new Map<string, { collectedKg: number; recycledKg: number }>();
 
-  for (const base of BASE_6_MONTH_SERIES) {
-    buckets.set(base.monthKey, {
-      collectedKg: base.collectedKg,
-      recycledKg: base.recycledKg,
-    });
+  for (const m of windowMonths) {
+    buckets.set(m.monthKey, { collectedKg: 0, recycledKg: 0 });
   }
 
   for (const booking of bookings) {
@@ -374,18 +389,15 @@ export function aggregateMonthlyWasteTrend(
     }
   }
 
-  return BASE_6_MONTH_SERIES.map((base) => {
-    const totals = buckets.get(base.monthKey) ?? {
-      collectedKg: base.collectedKg,
-      recycledKg: base.recycledKg,
-    };
+  return windowMonths.map((m) => {
+    const totals = buckets.get(m.monthKey) ?? { collectedKg: 0, recycledKg: 0 };
     const rate =
       totals.collectedKg > 0
         ? Math.min(100, Math.round((totals.recycledKg / totals.collectedKg) * 100))
         : 0;
     return {
-      monthKey: base.monthKey,
-      monthLabel: base.monthLabel,
+      monthKey: m.monthKey,
+      monthLabel: m.monthLabel,
       collectedKg: totals.collectedKg,
       recycledKg: totals.recycledKg,
       recoveryRatePct: rate,

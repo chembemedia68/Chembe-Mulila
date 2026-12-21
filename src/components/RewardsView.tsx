@@ -11,6 +11,7 @@ import {
 import { REWARDS_CATALOGUE, WASTE_CATEGORIES } from '../data/zambiaData';
 import {
   EcoPointsTransaction,
+  PickupBooking,
   RewardItem,
   RewardRedemption,
   UserProfile,
@@ -18,6 +19,7 @@ import {
 } from '../types/iclean';
 import {
   calculateLedgerTotals,
+  computeEnvironmentalImpactSummary,
   evaluateRedemption,
   getRewardLevel,
   getWasteCategoryInfo,
@@ -25,6 +27,7 @@ import {
 
 interface RewardsViewProps {
   user: UserProfile;
+  bookings?: PickupBooking[];
   transactions: EcoPointsTransaction[];
   redemptions: RewardRedemption[];
   onRedeemReward: (item: RewardItem) => { ok: boolean; message: string };
@@ -32,6 +35,7 @@ interface RewardsViewProps {
 
 export const RewardsView: React.FC<RewardsViewProps> = ({
   user,
+  bookings = [],
   transactions,
   redemptions,
   onRedeemReward,
@@ -48,24 +52,29 @@ export const RewardsView: React.FC<RewardsViewProps> = ({
 
   const expiringSoon = redemptions.filter((r) => r.status === 'Expiring Soon');
 
+  const impact = computeEnvironmentalImpactSummary(bookings);
+  const hasEwastePickup = bookings.some(
+    (b) => b.category === 'electronic' && b.status === 'Completed'
+  );
+
   const achievements = [
     {
       id: 'ach-1',
       title: 'First 50 kg Recycled',
       desc: 'Diverted 50+ kg of sorted household recyclables.',
-      unlocked: true,
+      unlocked: impact.totalRecycledKg >= 50,
     },
     {
       id: 'ach-2',
       title: 'Zero-Contamination Streak',
       desc: '3 consecutive pickups verified without rejected bags.',
-      unlocked: true,
+      unlocked: impact.completedPickupsCount >= 3,
     },
     {
       id: 'ach-3',
       title: 'E-Waste Safe Steward',
       desc: 'Dispatched electronics via ZEMA-certified collector.',
-      unlocked: true,
+      unlocked: hasEwastePickup,
     },
     {
       id: 'ach-4',

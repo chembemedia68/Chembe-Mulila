@@ -20,7 +20,9 @@ export const ImpactCertificateModal: React.FC<ImpactCertificateModalProps> = ({
 
   if (!open) return null;
 
-  const certRef = `ZEMA-ICZ-2026-${user.id.slice(-4).toUpperCase()}-${impact.totalRecycledKg}`;
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const displayName = user.fullName || user.email.split('@')[0] || 'Account Holder';
+  const certRef = `ZEMA-ICZ-2026-${(user.id || 'USER').slice(-4).toUpperCase()}-${impact.totalRecycledKg}`;
 
   const handleDownloadCertificate = () => {
     const streamLines =
@@ -39,9 +41,9 @@ export const ImpactCertificateModal: React.FC<ImpactCertificateModalProps> = ({
       '        Zambian Smart Waste & Circular Recovery Dossier         ',
       '================================================================',
       `Certificate Ref   : ${certRef}`,
-      `Account Holder    : ${user.fullName}`,
-      `Jurisdiction      : ${user.township}, ${user.district} District, ${user.province} Province`,
-      `Issue Date        : 2026-11-22`,
+      `Account Holder    : ${displayName}`,
+      `Jurisdiction      : ${user.township ? `${user.township}, ` : ''}${user.district} District, ${user.province} Province`,
+      `Issue Date        : ${todayIso}`,
       '----------------------------------------------------------------',
       `Completed Pickups : ${impact.completedPickupsCount}`,
       `Total Collected   : ${impact.totalCollectedKg} kg`,
@@ -90,7 +92,7 @@ export const ImpactCertificateModal: React.FC<ImpactCertificateModalProps> = ({
               2026 Environmental Impact Certificate
             </h2>
             <p className="mt-0.5 font-mono-tabular text-xs text-slate-500 dark:text-slate-400">
-              Ref: {certRef} · Issued 22 Nov 2026
+              Ref: {certRef} · Issued {todayIso}
             </p>
           </div>
 
@@ -109,10 +111,10 @@ export const ImpactCertificateModal: React.FC<ImpactCertificateModalProps> = ({
           <div>
             <p className="text-xs text-slate-500 dark:text-slate-400">Certified Household / Entity</p>
             <p className="mt-0.5 text-base font-bold text-slate-900 dark:text-white">
-              {user.fullName}
+              {displayName}
             </p>
             <p className="text-xs text-slate-600 dark:text-slate-300">
-              {user.township}, {user.district} District · {user.province} Province
+              {user.township ? `${user.township}, ` : ''}{user.district} District · {user.province} Province
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs font-semibold text-[#0F7A4D] dark:text-emerald-400">

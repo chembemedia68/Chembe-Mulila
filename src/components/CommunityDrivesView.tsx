@@ -1,17 +1,20 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, CheckCircle2, MapPin, Recycle, Users } from 'lucide-react';
 import { COMMUNITY_DRIVES, ZAMBIA_PROVINCES } from '../data/zambiaData';
+import { PickupBooking } from '../types/iclean';
 import { getWasteCategoryInfo } from '../utils/wasteLogic';
 
 interface CommunityDrivesViewProps {
   joinedDriveIds: string[];
   userTownship: string;
+  bookings?: PickupBooking[];
   onToggleJoinDrive: (driveId: string, driveTitle: string) => void;
 }
 
 export const CommunityDrivesView: React.FC<CommunityDrivesViewProps> = ({
   joinedDriveIds,
   userTownship,
+  bookings = [],
   onToggleJoinDrive,
 }) => {
   const [provinceFilter, setProvinceFilter] = useState('All');
@@ -21,12 +24,24 @@ export const CommunityDrivesView: React.FC<CommunityDrivesViewProps> = ({
     return COMMUNITY_DRIVES.filter((d) => d.province === provinceFilter);
   }, [provinceFilter]);
 
-  const townshipLeaderboard = [
-    { township: 'Kabulonga', district: 'Lusaka', divertedKg: 1480, households: 112 },
-    { township: 'Riverside', district: 'Kitwe', divertedKg: 1290, households: 94 },
-    { township: 'Kansenshi', district: 'Ndola', divertedKg: 985, households: 76 },
-    { township: 'Dambwa', district: 'Livingstone', divertedKg: 760, households: 61 },
-  ];
+  const townshipLeaderboard = useMemo(() => {
+    const map = new Map<string, { township: string; district: string; divertedKg: number; pickups: number }>();
+    for (const b of bookings) {
+      if (b.status !== 'Completed') continue;
+      if (!getWasteCategoryInfo(b.category).recyclable) continue;
+      const key = `${b.township.toLowerCase()}__${b.district.toLowerCase()}`;
+      const existing = map.get(key) ?? {
+        township: b.township || b.district,
+        district: b.district,
+        divertedKg: 0,
+        pickups: 0,
+      };
+      existing.divertedKg += b.verifiedWeightKg ?? b.estimatedWeightKg;
+      existing.pickups += 1;
+      map.set(key, existing);
+    }
+    return Array.from(map.values()).sort((a, b) => b.divertedKg - a.divertedKg);
+  }, [bookings]);
 
   return (
     <div className="space-y-8">
@@ -159,31 +174,39 @@ export const CommunityDrivesView: React.FC<CommunityDrivesViewProps> = ({
               </h2>
             </div>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              November 2026 verified diversion totals across participating residential townships.
+              Verified diversion totals from completed recyclable pickups.
             </p>
 
-            <div className="mt-4 divide-y divide-slate-100 dark:divide-[#22342B]">
-              {townshipLeaderboard.map((row, idx) => {
-                const isUserTownship = row.township.toLowerCase() === userTownship.toLowerCase();
-                return (
-                  <div key={row.township} className="flex items-center justify-between py-3 text-xs">
-                    <div>
-                      <p className="font-semibold text-slate-900 dark:text-white">
-                        <span className="font-mono-tabular text-slate-400">0{idx + 1}. </span>
-                        {row.township}
-                        {isUserTownship ? ' (Your Area)' : ''}
-                      </p>
-                      <p className="mt-0.5 text-slate-500 dark:text-slate-400">
-                        {row.district} · {row.households} active households
-                      </p>
+            {townshipLeaderboard.length === 0 ? (
+              <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+                Complete a recyclable pickup to record your township on the standings board.
+              </p>
+            ) : (
+              <div className="mt-4 divide-y divide-slate-100 dark:divide-[#22342B]">
+                {townshipLeaderboard.map((row, idx) => {
+                  const isUserTownship =
+                    Boolean(userTownship) &&
+                    row.township.toLowerCase() === userTownship.toLowerCase();
+                  return (
+                    <div key={`${row.township}-${row.district}`} className="flex items-center justify-between py-3 text-xs">
+                      <div>
+                        <p className="font-semibold text-slate-900 dark:text-white">
+                          <span className="font-mono-tabular text-slate-400">0{idx + 1}. </span>
+                          {row.township}
+                          {isUserTownship ? ' (Your Area)' : ''}
+                        </p>
+                        <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                          {row.district} · {row.pickups} verified {row.pickups === 1 ? 'pickup' : 'pickups'}
+                        </p>
+                      </div>
+                      <span className="font-mono-tabular font-bold text-[#0F7A4D] dark:text-emerald-400">
+                        {row.divertedKg.toLocaleString()} kg
+                      </span>
                     </div>
-                    <span className="font-mono-tabular font-bold text-[#0F7A4D] dark:text-emerald-400">
-                      {row.divertedKg.toLocaleString()} kg
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </aside>
       </div>

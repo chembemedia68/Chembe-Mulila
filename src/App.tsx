@@ -35,36 +35,60 @@ import { SignedImage } from './components/SignedImage';
 import { TrackingView } from './components/TrackingView';
 import { WasteSortingModal } from './components/WasteSortingModal';
 import {
-  createInitialAppState,
+  createEmptyAppState,
   IcleanAppState,
-  loadPersistedState,
-  savePersistedState,
+  loadThemePreference,
+  saveThemePreference,
 } from './data/seedState';
+import { supabase } from './supabaseClient.js';
 import {
+  AppNotification,
   AppTab,
   DropOffReservation,
   DumpingReport,
+  EcoPointsTransaction,
   PaymentMethod,
+  PaymentRecord,
   PickupBooking,
   PickupStatus,
   RewardItem,
+  RewardRedemption,
   SavedAddress,
   UserProfile,
   WasteCategoryId,
 } from './types/iclean';
-import { supabase } from './supabaseClient.js';
+import {
+  addAddressInDb,
+  deleteAllUserDataInDb,
+  generateUuid,
+  insertBookingInDb,
+  insertDropOffInDb,
+  insertDumpingReportInDb,
+  insertNotificationInDb,
+  insertPaymentInDb,
+  insertPointsTxInDb,
+  insertRedemptionInDb,
+  loadAllUserData,
+  markAllNotificationsReadInDb,
+  rateCentreInDb,
+  removeAddressInDb,
+  setDefaultAddressInDb,
+  toggleDriveRsvpInDb,
+  toggleFavouriteCentreInDb,
+  updateBookingInDb,
+  updateDropOffStatusInDb,
+  updateDumpingReportInDb,
+  updatePaymentInDb,
+  updateProfileInDb,
+} from './utils/supabaseDb';
 import { evaluateRedemption, generateRefCode } from './utils/wasteLogic';
 
 export default function App() {
-  const autostart =
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('autostart') === '1';
-
-  const [state, setState] = useState<IcleanAppState>(() => loadPersistedState(autostart));
-  const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
-  const [selectedTrackingId, setSelectedTrackingId] = useState<string | null>(
-    () => loadPersistedState(autostart).bookings[0]?.id ?? null
+  const [state, setState] = useState<IcleanAppState>(() =>
+    createEmptyAppState(loadThemePreference())
   );
+  const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
+  const [selectedTrackingId, setSelectedTrackingId] = useState<string | null>(null);
   const [bookingPresetCategory, setBookingPresetCategory] = useState<
     WasteCategoryId | undefined
   >(undefined);
@@ -76,7 +100,57 @@ export default function App() {
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
   const [hasSession, setHasSession] = useState(false);
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [loadingUserData, setLoadingUserData] = useState(false);
   const suppressAutoLoginRef = React.useRef(false);
+
+  // Hydrate real Supabase user data when a session exists
+  const hydrateForUser = React.useCallback(async (sessionUser: Parameters<typeof loadAllUserData>[0]) => {
+    setLoadingUserData(true);
+    try {
+      const loaded = await loadAllUserData(sessionUser);
+      setAuthUserId(sessionUser.id);
+      setHasSession(true);
+      setState({
+        isAuthenticated: true,
+        onboardingCompleted: loaded.onboardingCompleted,
+        darkMode: loaded.darkMode || loadThemePreference(),
+        user: loaded.user,
+        bookings: loaded.bookings,
+        payments: loaded.payments,
+        pointsTransactions: loaded.pointsTransactions,
+        redemptions: loaded.redemptions,
+        dumpingReports: loaded.dumpingReports,
+        notifications: loaded.notifications,
+        favouriteCentreIds: loaded.favouriteCentreIds,
+        centreRatings: loaded.centreRatings,
+        dropOffReservations: loaded.dropOffReservations,
+        joinedDriveIds: loaded.joinedDriveIds,
+      });
+      setSelectedTrackingId(loaded.bookings[0]?.id ?? null);
+    } catch (err) {
+      console.error('Failed to load user data from Supabase:', err);
+      setAuthUserId(sessionUser.id);
+      setHasSession(true);
+      setState((prev) => ({
+        ...createEmptyAppState(prev.darkMode),
+        isAuthenticated: true,
+        onboardingCompleted: true,
+        user: {
+          ...createEmptyAppState(prev.darkMode).user,
+          id: sessionUser.id,
+          email: sessionUser.email ?? '',
+          fullName:
+            typeof sessionUser.user_metadata?.full_name === 'string' &&
+            sessionUser.user_metadata.full_name.trim()
+              ? sessionUser.user_metadata.full_name.trim()
+              : sessionUser.email?.split('@')[0] || 'User',
+        },
+      }));
+    } finally {
+      setLoadingUserData(false);
+    }
+  }, []);
 
   // Protect private pages using Supabase session check
   useEffect(() => {
@@ -94,25 +168,15 @@ export default function App() {
 
       const session = data?.session ?? null;
       if (session) {
-        setHasSession(true);
-        setState((prev) => ({
-          ...prev,
-          isAuthenticated: true,
-          onboardingCompleted: true,
-          user: {
-            ...prev.user,
-            email: session.user.email ?? prev.user.email,
-          },
-        }));
+        await hydrateForUser(session.user);
+        if (!active) return;
         if (typeof window !== 'undefined' && window.location.pathname === '/login') {
           window.history.replaceState({}, '', '/');
         }
       } else {
         setHasSession(false);
-        setState((prev) => ({
-          ...prev,
-          isAuthenticated: false,
-        }));
+        setAuthUserId(null);
+        setState(createEmptyAppState(loadThemePreference()));
         redirectToLogin();
       }
       setAuthChecked(true);
@@ -120,26 +184,15 @@ export default function App() {
 
     void syncSession();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (suppressAutoLoginRef.current) return;
-      if (session) {
-        setHasSession(true);
-        setState((prev) => ({
-          ...prev,
-          isAuthenticated: true,
-          onboardingCompleted: true,
-          user: {
-            ...prev.user,
-            email: session.user.email ?? prev.user.email,
-          },
-        }));
-      } else {
+      if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED')) {
+        void hydrateForUser(session.user);
+      } else if (!session) {
         setHasSession(false);
-        setState((prev) => ({
-          ...prev,
-          isAuthenticated: false,
-        }));
+        setAuthUserId(null);
+        setState(createEmptyAppState(loadThemePreference()));
         redirectToLogin();
       }
     });
@@ -148,9 +201,9 @@ export default function App() {
       active = false;
       authListener?.subscription.unsubscribe();
     };
-  }, []);
+  }, [hydrateForUser]);
 
-  // Sync dark mode on <html>
+  // Sync dark mode on <html> and save UI theme preference
   useEffect(() => {
     const root = document.documentElement;
     if (state.darkMode) {
@@ -158,12 +211,8 @@ export default function App() {
     } else {
       root.classList.remove('dark');
     }
+    saveThemePreference(state.darkMode);
   }, [state.darkMode]);
-
-  // Persist state
-  useEffect(() => {
-    savePersistedState(state);
-  }, [state]);
 
   const unreadCount = state.notifications.filter((n) => !n.read).length;
 
@@ -183,7 +232,7 @@ export default function App() {
 
   const activeNavMeta = navItems.find((n) => n.id === activeTab) ?? navItems[0];
 
-  const handleCompleteAuth = (payload: {
+  const handleCompleteAuth = async (payload: {
     fullName?: string;
     phone?: string;
     email?: string;
@@ -195,15 +244,11 @@ export default function App() {
     rememberSession: boolean;
     biometricEnabled: boolean;
   }) => {
-    setState((prev) => ({
-      ...prev,
-      isAuthenticated: true,
-      onboardingCompleted: true,
-      user: {
-        ...prev.user,
-        fullName: payload.fullName ?? prev.user.fullName,
-        phone: payload.phone ?? prev.user.phone,
-        email: payload.email ?? prev.user.email,
+    const { data } = await supabase.auth.getUser();
+    const sessionUser = data?.user;
+    if (sessionUser) {
+      await hydrateForUser(sessionUser);
+      const profilePatch: Partial<UserProfile> & { onboardingCompleted: boolean } = {
         language: payload.language,
         province: payload.province,
         district: payload.district,
@@ -212,45 +257,77 @@ export default function App() {
         rememberSession: payload.rememberSession,
         biometricEnabled: payload.biometricEnabled,
         accountStatus: 'active',
-      },
-    }));
-    setHasSession(true);
+        onboardingCompleted: true,
+      };
+      if (payload.fullName) profilePatch.fullName = payload.fullName;
+      if (payload.phone) profilePatch.phone = payload.phone;
+      if (payload.email) profilePatch.email = payload.email;
+
+      setState((prev) => ({
+        ...prev,
+        isAuthenticated: true,
+        onboardingCompleted: true,
+        user: { ...prev.user, ...profilePatch },
+      }));
+      void updateProfileInDb(sessionUser.id, profilePatch);
+    }
+
     setActiveTab('dashboard');
     if (typeof window !== 'undefined' && window.location.pathname !== '/') {
       window.history.replaceState({}, '', '/');
     }
   };
 
+  const pushNotification = (
+    title: string,
+    body: string,
+    kind: AppNotification['kind']
+  ): AppNotification => {
+    const notification: AppNotification = {
+      id: generateUuid(),
+      title,
+      body,
+      time: 'Just now',
+      read: false,
+      kind,
+    };
+    if (authUserId) {
+      void insertNotificationInDb(authUserId, notification);
+    }
+    return notification;
+  };
+
   const handleConfirmBooking = (newBooking: PickupBooking) => {
+    const payment: PaymentRecord = {
+      id: generateUuid(),
+      reference: newBooking.paymentRef,
+      bookingRef: newBooking.reference,
+      date: newBooking.scheduledDate,
+      amountZMW: newBooking.finalFeeZMW,
+      discountZMW: newBooking.discountZMW,
+      method: newBooking.paymentMethod,
+      status: newBooking.paymentStatus,
+      promoCode: newBooking.promoCode,
+    };
+    const notification = pushNotification(
+      `Booking Confirmed · ${newBooking.reference}`,
+      `Collector assigned for ${newBooking.scheduledDate} (${newBooking.scheduledTime}).`,
+      'pickup'
+    );
+
     setState((prev) => ({
       ...prev,
       bookings: [newBooking, ...prev.bookings],
-      payments: [
-        {
-          id: `pay-${Date.now()}`,
-          reference: newBooking.paymentRef,
-          bookingRef: newBooking.reference,
-          date: newBooking.scheduledDate,
-          amountZMW: newBooking.finalFeeZMW,
-          discountZMW: newBooking.discountZMW,
-          method: newBooking.paymentMethod,
-          status: newBooking.paymentStatus,
-          promoCode: newBooking.promoCode,
-        },
-        ...prev.payments,
-      ],
-      notifications: [
-        {
-          id: `not-${Date.now()}`,
-          title: `Booking Confirmed · ${newBooking.reference}`,
-          body: `Collector assigned for ${newBooking.scheduledDate} (${newBooking.scheduledTime}).`,
-          time: 'Just now',
-          read: false,
-          kind: 'pickup',
-        },
-        ...prev.notifications,
-      ],
+      payments: [payment, ...prev.payments],
+      notifications: [notification, ...prev.notifications],
     }));
+
+    if (authUserId) {
+      void insertBookingInDb(authUserId, newBooking).then(() =>
+        insertPaymentInDb(authUserId, payment, newBooking.id)
+      );
+    }
+
     setSelectedTrackingId(newBooking.id);
     setRepeatBookingSource(null);
   };
@@ -262,6 +339,12 @@ export default function App() {
         b.id === id ? { ...b, scheduledDate: nextDate, scheduledTime: nextTime } : b
       ),
     }));
+    if (authUserId) {
+      void updateBookingInDb(authUserId, id, {
+        scheduledDate: nextDate,
+        scheduledTime: nextTime,
+      });
+    }
   };
 
   const handleCancelBooking = (id: string) => {
@@ -271,6 +354,9 @@ export default function App() {
         b.id === id ? { ...b, status: 'Cancelled' } : b
       ),
     }));
+    if (authUserId) {
+      void updateBookingInDb(authUserId, id, { status: 'Cancelled' });
+    }
   };
 
   const handleUpdateBookingStatus = (id: string, status: PickupStatus) => {
@@ -278,48 +364,65 @@ export default function App() {
       ...prev,
       bookings: prev.bookings.map((b) => (b.id === id ? { ...b, status } : b)),
     }));
+    if (authUserId) {
+      void updateBookingInDb(authUserId, id, { status });
+    }
   };
 
   const handleConfirmCompletion = (id: string, rating: number, review: string) => {
-    setState((prev) => {
-      const target = prev.bookings.find((b) => b.id === id);
-      const alreadyCompleted = target?.status === 'Completed';
-      const pointsGain = target && !alreadyCompleted ? target.ecoPointsAwarded : 0;
+    const target = state.bookings.find((b) => b.id === id);
+    const alreadyCompleted = target?.status === 'Completed';
+    const pointsGain = target && !alreadyCompleted ? target.ecoPointsAwarded : 0;
+    const nextBalance = state.user.currentPointsBalance + pointsGain;
+    const nextTotal = state.user.totalPointsEarned + pointsGain;
 
-      return {
-        ...prev,
-        user: {
-          ...prev.user,
-          currentPointsBalance: prev.user.currentPointsBalance + pointsGain,
-          totalPointsEarned: prev.user.totalPointsEarned + pointsGain,
-        },
-        bookings: prev.bookings.map((b) =>
-          b.id === id
-            ? {
-                ...b,
-                status: 'Completed',
-                customerRating: rating,
-                customerReview: review || b.customerReview,
-              }
-            : b
-        ),
-        pointsTransactions:
-          pointsGain > 0 && target
-            ? [
-                {
-                  id: `pt-${Date.now()}`,
-                  date: new Date().toISOString().slice(0, 10),
-                  description: `Verified Pickup (${target.estimatedWeightKg} kg) · ${target.reference}`,
-                  type: 'earn',
-                  points: pointsGain,
-                  reference: target.reference,
-                  status: 'Verified',
-                },
-                ...prev.pointsTransactions,
-              ]
-            : prev.pointsTransactions,
+    let newTx: EcoPointsTransaction | null = null;
+    if (pointsGain > 0 && target) {
+      newTx = {
+        id: generateUuid(),
+        date: new Date().toISOString().slice(0, 10),
+        description: `Verified Pickup (${target.estimatedWeightKg} kg) · ${target.reference}`,
+        type: 'earn',
+        points: pointsGain,
+        reference: target.reference,
+        status: 'Verified',
       };
-    });
+    }
+
+    setState((prev) => ({
+      ...prev,
+      user: {
+        ...prev.user,
+        currentPointsBalance: nextBalance,
+        totalPointsEarned: nextTotal,
+      },
+      bookings: prev.bookings.map((b) =>
+        b.id === id
+          ? {
+              ...b,
+              status: 'Completed',
+              customerRating: rating,
+              customerReview: review || b.customerReview,
+            }
+          : b
+      ),
+      pointsTransactions: newTx ? [newTx, ...prev.pointsTransactions] : prev.pointsTransactions,
+    }));
+
+    if (authUserId) {
+      void updateBookingInDb(authUserId, id, {
+        status: 'Completed',
+        customerRating: rating,
+        customerReview: review || target?.customerReview,
+      });
+      if (newTx) {
+        void insertPointsTxInDb(authUserId, newTx);
+        void updateProfileInDb(authUserId, {
+          currentPointsBalance: nextBalance,
+          totalPointsEarned: nextTotal,
+        });
+      }
+    }
   };
 
   const handleReportIssue = (id: string, issueText: string, markFailed: boolean) => {
@@ -335,6 +438,12 @@ export default function App() {
           : b
       ),
     }));
+    if (authUserId) {
+      void updateBookingInDb(authUserId, id, {
+        ...(markFailed ? { status: 'Failed' as PickupStatus } : {}),
+        issueReported: issueText,
+      });
+    }
   };
 
   const handleRedeemReward = (item: RewardItem): { ok: boolean; message: string } => {
@@ -358,38 +467,41 @@ export default function App() {
     const today = new Date().toISOString().slice(0, 10);
     const exp = new Date(Date.now() + item.expiryDays * 86400000).toISOString().slice(0, 10);
 
+    const redemption: RewardRedemption = {
+      id: generateUuid(),
+      rewardId: item.id,
+      title: item.title,
+      pointsSpent: item.pointsCost,
+      voucherCode,
+      redeemedAt: today,
+      expiresAt: exp,
+      status: 'Active',
+    };
+    const tx: EcoPointsTransaction = {
+      id: generateUuid(),
+      date: today,
+      description: `Redeemed ${item.title}`,
+      type: 'redeem',
+      points: -item.pointsCost,
+      reference: voucherCode,
+      status: 'Verified',
+    };
+
     setState((prev) => ({
       ...prev,
       user: {
         ...prev.user,
         currentPointsBalance: evalRes.newBalance,
       },
-      redemptions: [
-        {
-          id: `rdm-${Date.now()}`,
-          rewardId: item.id,
-          title: item.title,
-          pointsSpent: item.pointsCost,
-          voucherCode,
-          redeemedAt: today,
-          expiresAt: exp,
-          status: 'Active',
-        },
-        ...prev.redemptions,
-      ],
-      pointsTransactions: [
-        {
-          id: `pt-${Date.now()}`,
-          date: today,
-          description: `Redeemed ${item.title}`,
-          type: 'redeem',
-          points: -item.pointsCost,
-          reference: voucherCode,
-          status: 'Verified',
-        },
-        ...prev.pointsTransactions,
-      ],
+      redemptions: [redemption, ...prev.redemptions],
+      pointsTransactions: [tx, ...prev.pointsTransactions],
     }));
+
+    if (authUserId) {
+      void insertRedemptionInDb(authUserId, redemption);
+      void insertPointsTxInDb(authUserId, tx);
+      void updateProfileInDb(authUserId, { currentPointsBalance: evalRes.newBalance });
+    }
 
     return {
       ok: true,
@@ -398,21 +510,23 @@ export default function App() {
   };
 
   const handleRetryPayment = (paymentId: string, method: PaymentMethod) => {
+    const newRef = `${
+      method === 'Airtel Money' ? 'AM' : method === 'MTN MoMo' ? 'MOMO' : 'CASH'
+    }-ZM-${Math.floor(100000 + Math.random() * 899999)}`;
+
     setState((prev) => ({
       ...prev,
       payments: prev.payments.map((p) =>
-        p.id === paymentId
-          ? {
-              ...p,
-              method,
-              status: 'Paid',
-              reference: `${
-                method === 'Airtel Money' ? 'AM' : method === 'MTN MoMo' ? 'MOMO' : 'CASH'
-              }-ZM-${Math.floor(100000 + Math.random() * 899999)}`,
-            }
-          : p
+        p.id === paymentId ? { ...p, method, status: 'Paid', reference: newRef } : p
       ),
     }));
+    if (authUserId) {
+      void updatePaymentInDb(authUserId, paymentId, {
+        method,
+        status: 'Paid',
+        reference: newRef,
+      });
+    }
   };
 
   const handleRequestRefund = (paymentId: string) => {
@@ -422,6 +536,12 @@ export default function App() {
         p.id === paymentId ? { ...p, status: 'Refunded', refundRequested: true } : p
       ),
     }));
+    if (authUserId) {
+      void updatePaymentInDb(authUserId, paymentId, {
+        status: 'Refunded',
+        refundRequested: true,
+      });
+    }
   };
 
   const handleSubmitDispute = (paymentId: string, note: string) => {
@@ -431,35 +551,42 @@ export default function App() {
         p.id === paymentId ? { ...p, status: 'Disputed', disputeNote: note } : p
       ),
     }));
+    if (authUserId) {
+      void updatePaymentInDb(authUserId, paymentId, {
+        status: 'Disputed',
+        disputeNote: note,
+      });
+    }
   };
 
   const handleSubmitDumpingReport = (report: DumpingReport) => {
+    const notification = pushNotification(
+      `Dumping Report ${report.reference} Received`,
+      `Logged for ${report.district} (${report.province}) and queued for verification.`,
+      'report'
+    );
     setState((prev) => ({
       ...prev,
       dumpingReports: [report, ...prev.dumpingReports],
-      notifications: [
-        {
-          id: `not-${Date.now()}`,
-          title: `Dumping Report ${report.reference} Received`,
-          body: `Logged for ${report.district} (${report.province}) and queued for verification.`,
-          time: 'Just now',
-          read: false,
-          kind: 'report',
-        },
-        ...prev.notifications,
-      ],
+      notifications: [notification, ...prev.notifications],
     }));
+    if (authUserId) {
+      void insertDumpingReportInDb(authUserId, report);
+    }
   };
 
   const handleFlagDuplicateDumping = (reportId: string) => {
+    const target = state.dumpingReports.find((r) => r.id === reportId);
+    const dupRef = target?.duplicateOfRef || generateRefCode('DUP');
     setState((prev) => ({
       ...prev,
       dumpingReports: prev.dumpingReports.map((r) =>
-        r.id === reportId
-          ? { ...r, duplicateOfRef: r.duplicateOfRef || generateRefCode('DUP') }
-          : r
+        r.id === reportId ? { ...r, duplicateOfRef: dupRef } : r
       ),
     }));
+    if (authUserId) {
+      void updateDumpingReportInDb(authUserId, reportId, { duplicateOfRef: dupRef });
+    }
   };
 
   const handleUpdateProfile = (patch: Partial<UserProfile>) => {
@@ -467,16 +594,27 @@ export default function App() {
       ...prev,
       user: { ...prev.user, ...patch },
     }));
+    if (authUserId) {
+      void updateProfileInDb(authUserId, patch);
+    }
   };
 
   const handleAddAddress = (addr: SavedAddress) => {
+    const uuidAddr: SavedAddress = {
+      ...addr,
+      id: generateUuid(),
+      isDefault: state.user.savedAddresses.length === 0 ? true : addr.isDefault,
+    };
     setState((prev) => ({
       ...prev,
       user: {
         ...prev.user,
-        savedAddresses: [...prev.user.savedAddresses, addr],
+        savedAddresses: [...prev.user.savedAddresses, uuidAddr],
       },
     }));
+    if (authUserId) {
+      void addAddressInDb(authUserId, uuidAddr);
+    }
   };
 
   const handleRemoveAddress = (id: string) => {
@@ -487,6 +625,9 @@ export default function App() {
         savedAddresses: prev.user.savedAddresses.filter((a) => a.id !== id),
       },
     }));
+    if (authUserId) {
+      void removeAddressInDb(authUserId, id);
+    }
   };
 
   const handleSetDefaultAddress = (id: string) => {
@@ -500,54 +641,64 @@ export default function App() {
         })),
       },
     }));
+    if (authUserId) {
+      void setDefaultAddressInDb(authUserId, id);
+    }
   };
 
   const handleCreateDropOffReservation = (res: DropOffReservation) => {
+    const uuidRes: DropOffReservation = { ...res, id: generateUuid() };
+    const notification = pushNotification(
+      `Drop-Off Slot Reserved · ${uuidRes.reference}`,
+      `${uuidRes.centreName} reserved for ${uuidRes.scheduledDate} (${uuidRes.timeWindow}).`,
+      'pickup'
+    );
     setState((prev) => ({
       ...prev,
-      dropOffReservations: [res, ...prev.dropOffReservations],
-      notifications: [
-        {
-          id: `not-${Date.now()}`,
-          title: `Drop-Off Slot Reserved · ${res.reference}`,
-          body: `${res.centreName} reserved for ${res.scheduledDate} (${res.timeWindow}).`,
-          time: 'Just now',
-          read: false,
-          kind: 'pickup',
-        },
-        ...prev.notifications,
-      ],
+      dropOffReservations: [uuidRes, ...prev.dropOffReservations],
+      notifications: [notification, ...prev.notifications],
     }));
+    if (authUserId) {
+      void insertDropOffInDb(authUserId, uuidRes);
+    }
   };
 
   const handleCheckInDropOff = (reservationId: string) => {
-    setState((prev) => {
-      const target = prev.dropOffReservations.find((r) => r.id === reservationId);
-      if (!target || target.status !== 'Reserved') return prev;
-      return {
-        ...prev,
-        user: {
-          ...prev.user,
-          currentPointsBalance: prev.user.currentPointsBalance + target.estimatedPoints,
-          totalPointsEarned: prev.user.totalPointsEarned + target.estimatedPoints,
-        },
-        dropOffReservations: prev.dropOffReservations.map((r) =>
-          r.id === reservationId ? { ...r, status: 'Checked In' } : r
-        ),
-        pointsTransactions: [
-          {
-            id: `pt-${Date.now()}`,
-            date: new Date().toISOString().slice(0, 10),
-            description: `Centre Drop-Off (${target.estimatedWeightKg} kg) · ${target.centreName}`,
-            type: 'earn',
-            points: target.estimatedPoints,
-            reference: target.reference,
-            status: 'Verified',
-          },
-          ...prev.pointsTransactions,
-        ],
-      };
-    });
+    const target = state.dropOffReservations.find((r) => r.id === reservationId);
+    if (!target || target.status !== 'Reserved') return;
+    const nextBalance = state.user.currentPointsBalance + target.estimatedPoints;
+    const nextTotal = state.user.totalPointsEarned + target.estimatedPoints;
+    const tx: EcoPointsTransaction = {
+      id: generateUuid(),
+      date: new Date().toISOString().slice(0, 10),
+      description: `Centre Drop-Off (${target.estimatedWeightKg} kg) · ${target.centreName}`,
+      type: 'earn',
+      points: target.estimatedPoints,
+      reference: target.reference,
+      status: 'Verified',
+    };
+
+    setState((prev) => ({
+      ...prev,
+      user: {
+        ...prev.user,
+        currentPointsBalance: nextBalance,
+        totalPointsEarned: nextTotal,
+      },
+      dropOffReservations: prev.dropOffReservations.map((r) =>
+        r.id === reservationId ? { ...r, status: 'Checked In' } : r
+      ),
+      pointsTransactions: [tx, ...prev.pointsTransactions],
+    }));
+
+    if (authUserId) {
+      void updateDropOffStatusInDb(authUserId, reservationId, 'Checked In');
+      void insertPointsTxInDb(authUserId, tx);
+      void updateProfileInDb(authUserId, {
+        currentPointsBalance: nextBalance,
+        totalPointsEarned: nextTotal,
+      });
+    }
   };
 
   const handleCancelDropOff = (reservationId: string) => {
@@ -557,6 +708,9 @@ export default function App() {
         r.id === reservationId ? { ...r, status: 'Cancelled' } : r
       ),
     }));
+    if (authUserId) {
+      void updateDropOffStatusInDb(authUserId, reservationId, 'Cancelled');
+    }
   };
 
   const handleCompleteWeighbridge = (params: {
@@ -564,82 +718,87 @@ export default function App() {
     verifiedWeightKg: number;
     finalEcoPoints: number;
   }) => {
-    setState((prev) => {
-      const target = prev.bookings.find((b) => b.id === params.bookingId);
-      if (!target || target.status === 'Completed') return prev;
-      return {
-        ...prev,
-        user: {
-          ...prev.user,
-          currentPointsBalance: prev.user.currentPointsBalance + params.finalEcoPoints,
-          totalPointsEarned: prev.user.totalPointsEarned + params.finalEcoPoints,
-        },
-        bookings: prev.bookings.map((b) =>
-          b.id === params.bookingId
-            ? {
-                ...b,
-                status: 'Completed',
-                verifiedWeightKg: params.verifiedWeightKg,
-                ecoPointsAwarded: params.finalEcoPoints,
-              }
-            : b
-        ),
-        pointsTransactions: [
-          {
-            id: `pt-${Date.now()}`,
-            date: new Date().toISOString().slice(0, 10),
-            description: `Weighbridge Verified (${params.verifiedWeightKg} kg) · ${target.reference}`,
-            type: 'earn',
-            points: params.finalEcoPoints,
-            reference: target.reference,
-            status: 'Verified',
-          },
-          ...prev.pointsTransactions,
-        ],
-        notifications: [
-          {
-            id: `not-${Date.now()}`,
-            title: `Weighbridge Completed · ${target.reference}`,
-            body: `Collector verified ${params.verifiedWeightKg} kg and credited +${params.finalEcoPoints} EcoPoints.`,
-            time: 'Just now',
-            read: false,
-            kind: 'reward',
-          },
-          ...prev.notifications,
-        ],
-      };
-    });
+    const target = state.bookings.find((b) => b.id === params.bookingId);
+    if (!target || target.status === 'Completed') return;
+    const nextBalance = state.user.currentPointsBalance + params.finalEcoPoints;
+    const nextTotal = state.user.totalPointsEarned + params.finalEcoPoints;
+    const tx: EcoPointsTransaction = {
+      id: generateUuid(),
+      date: new Date().toISOString().slice(0, 10),
+      description: `Weighbridge Verified (${params.verifiedWeightKg} kg) · ${target.reference}`,
+      type: 'earn',
+      points: params.finalEcoPoints,
+      reference: target.reference,
+      status: 'Verified',
+    };
+    const notification = pushNotification(
+      `Weighbridge Completed · ${target.reference}`,
+      `Collector verified ${params.verifiedWeightKg} kg and credited +${params.finalEcoPoints} EcoPoints.`,
+      'reward'
+    );
+
+    setState((prev) => ({
+      ...prev,
+      user: {
+        ...prev.user,
+        currentPointsBalance: nextBalance,
+        totalPointsEarned: nextTotal,
+      },
+      bookings: prev.bookings.map((b) =>
+        b.id === params.bookingId
+          ? {
+              ...b,
+              status: 'Completed',
+              verifiedWeightKg: params.verifiedWeightKg,
+              ecoPointsAwarded: params.finalEcoPoints,
+            }
+          : b
+      ),
+      pointsTransactions: [tx, ...prev.pointsTransactions],
+      notifications: [notification, ...prev.notifications],
+    }));
+
+    if (authUserId) {
+      void updateBookingInDb(authUserId, params.bookingId, {
+        status: 'Completed',
+        verifiedWeightKg: params.verifiedWeightKg,
+        ecoPointsAwarded: params.finalEcoPoints,
+      });
+      void insertPointsTxInDb(authUserId, tx);
+      void updateProfileInDb(authUserId, {
+        currentPointsBalance: nextBalance,
+        totalPointsEarned: nextTotal,
+      });
+    }
   };
 
   const handleToggleJoinDrive = (driveId: string, driveTitle: string) => {
-    setState((prev) => {
-      const alreadyJoined = prev.joinedDriveIds.includes(driveId);
-      return {
-        ...prev,
-        joinedDriveIds: alreadyJoined
-          ? prev.joinedDriveIds.filter((id) => id !== driveId)
-          : [...prev.joinedDriveIds, driveId],
-        notifications: alreadyJoined
-          ? prev.notifications
-          : [
-              {
-                id: `not-${Date.now()}`,
-                title: `Community Drive RSVP Confirmed`,
-                body: `Joined ${driveTitle}. Check in at the meeting point for +50 EcoPoints.`,
-                time: 'Just now',
-                read: false,
-                kind: 'announcement',
-              },
-              ...prev.notifications,
-            ],
-      };
-    });
+    const alreadyJoined = state.joinedDriveIds.includes(driveId);
+    const notification = alreadyJoined
+      ? null
+      : pushNotification(
+          'Community Drive RSVP Confirmed',
+          `Joined ${driveTitle}. Check in at the meeting point for +50 EcoPoints.`,
+          'announcement'
+        );
+
+    setState((prev) => ({
+      ...prev,
+      joinedDriveIds: alreadyJoined
+        ? prev.joinedDriveIds.filter((id) => id !== driveId)
+        : [...prev.joinedDriveIds, driveId],
+      notifications: notification ? [notification, ...prev.notifications] : prev.notifications,
+    }));
+
+    if (authUserId) {
+      void toggleDriveRsvpInDb(authUserId, driveId, !alreadyJoined);
+    }
   };
 
-  if (!authChecked) {
+  if (!authChecked || loadingUserData) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F6F8F6] text-sm text-slate-600 dark:bg-[#0B120F] dark:text-slate-300">
-        Checking session...
+        {loadingUserData ? 'Loading your account...' : 'Checking session...'}
       </div>
     );
   }
@@ -660,6 +819,14 @@ export default function App() {
       />
     );
   }
+
+  const displayName = state.user.fullName || state.user.email.split('@')[0] || 'Account';
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('');
 
   return (
     <div
@@ -704,15 +871,21 @@ export default function App() {
 
           <div className="border-t border-slate-200 pt-4 dark:border-[#22342B]">
             <div className="flex items-center gap-3 px-2">
-              <SignedImage
-                src={state.user.avatarUrl}
-                alt={state.user.fullName}
-                referrerPolicy="no-referrer"
-                className="h-9 w-9 rounded-full object-cover border border-slate-200 dark:border-[#2A3F34]"
-              />
+              {state.user.avatarUrl ? (
+                <SignedImage
+                  src={state.user.avatarUrl}
+                  alt={displayName}
+                  referrerPolicy="no-referrer"
+                  className="h-9 w-9 rounded-full object-cover border border-slate-200 dark:border-[#2A3F34]"
+                />
+              ) : (
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EAF4EE] text-xs font-bold text-[#0F7A4D] dark:bg-[#193226] dark:text-emerald-300">
+                  {initials || 'U'}
+                </div>
+              )}
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
-                  {state.user.fullName}
+                  {displayName}
                 </p>
                 <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                   {state.user.district} · {state.user.currentPointsBalance} pts
@@ -746,9 +919,13 @@ export default function App() {
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
               <button
                 type="button"
-                onClick={() =>
-                  setState((prev) => ({ ...prev, darkMode: !prev.darkMode }))
-                }
+                onClick={() => {
+                  const nextDark = !state.darkMode;
+                  setState((prev) => ({ ...prev, darkMode: nextDark }));
+                  if (authUserId) {
+                    void updateProfileInDb(authUserId, { darkMode: nextDark });
+                  }
+                }}
                 aria-label="Toggle dark or light theme"
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-[#2A3F34] dark:text-slate-200 dark:hover:bg-[#1A2922] cursor-pointer"
               >
@@ -792,12 +969,15 @@ export default function App() {
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
                       setState((prev) => ({
                         ...prev,
                         notifications: prev.notifications.map((n) => ({ ...n, read: true })),
-                      }))
-                    }
+                      }));
+                      if (authUserId) {
+                        void markAllNotificationsReadInDb(authUserId);
+                      }
+                    }}
                     className="text-xs font-semibold text-[#0F7A4D] hover:underline cursor-pointer"
                   >
                     Mark all read
@@ -813,13 +993,19 @@ export default function App() {
                 </div>
               </div>
               <div className="mt-2 max-h-72 divide-y divide-slate-100 overflow-y-auto dark:divide-[#22342B]">
-                {state.notifications.map((n) => (
-                  <div key={n.id} className="py-2.5 text-xs">
-                    <p className="font-semibold text-slate-900 dark:text-white">{n.title}</p>
-                    <p className="mt-0.5 text-slate-600 dark:text-slate-400">{n.body}</p>
-                    <p className="mt-1 text-[11px] text-slate-400">{n.time}</p>
-                  </div>
-                ))}
+                {state.notifications.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                    No notifications yet.
+                  </p>
+                ) : (
+                  state.notifications.map((n) => (
+                    <div key={n.id} className="py-2.5 text-xs">
+                      <p className="font-semibold text-slate-900 dark:text-white">{n.title}</p>
+                      <p className="mt-0.5 text-slate-600 dark:text-slate-400">{n.body}</p>
+                      <p className="mt-1 text-[11px] text-slate-400">{n.time}</p>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
           )}
@@ -874,20 +1060,27 @@ export default function App() {
                 favouriteIds={state.favouriteCentreIds}
                 centreRatings={state.centreRatings}
                 dropOffReservations={state.dropOffReservations}
-                onToggleFavourite={(id) =>
+                onToggleFavourite={(id) => {
+                  const shouldFav = !state.favouriteCentreIds.includes(id);
                   setState((prev) => ({
                     ...prev,
-                    favouriteCentreIds: prev.favouriteCentreIds.includes(id)
-                      ? prev.favouriteCentreIds.filter((x) => x !== id)
-                      : [...prev.favouriteCentreIds, id],
-                  }))
-                }
-                onRateCentre={(id, rating) =>
+                    favouriteCentreIds: shouldFav
+                      ? [...prev.favouriteCentreIds, id]
+                      : prev.favouriteCentreIds.filter((x) => x !== id),
+                  }));
+                  if (authUserId) {
+                    void toggleFavouriteCentreInDb(authUserId, id, shouldFav);
+                  }
+                }}
+                onRateCentre={(id, rating) => {
                   setState((prev) => ({
                     ...prev,
                     centreRatings: { ...prev.centreRatings, [id]: rating },
-                  }))
-                }
+                  }));
+                  if (authUserId) {
+                    void rateCentreInDb(authUserId, id, rating);
+                  }
+                }}
                 onBookWithCategory={(cat) => {
                   setBookingPresetCategory(cat);
                   setActiveTab('book');
@@ -901,6 +1094,7 @@ export default function App() {
             {activeTab === 'rewards' && (
               <RewardsView
                 user={state.user}
+                bookings={state.bookings}
                 transactions={state.pointsTransactions}
                 redemptions={state.redemptions}
                 onRedeemReward={handleRedeemReward}
@@ -956,6 +1150,7 @@ export default function App() {
               <CommunityDrivesView
                 joinedDriveIds={state.joinedDriveIds}
                 userTownship={state.user.township}
+                bookings={state.bookings}
                 onToggleJoinDrive={handleToggleJoinDrive}
               />
             )}
@@ -964,9 +1159,13 @@ export default function App() {
               <ProfileSettingsView
                 user={state.user}
                 darkMode={state.darkMode}
-                onToggleDarkMode={() =>
-                  setState((prev) => ({ ...prev, darkMode: !prev.darkMode }))
-                }
+                onToggleDarkMode={() => {
+                  const nextDark = !state.darkMode;
+                  setState((prev) => ({ ...prev, darkMode: nextDark }));
+                  if (authUserId) {
+                    void updateProfileInDb(authUserId, { darkMode: nextDark });
+                  }
+                }}
                 onUpdateProfile={handleUpdateProfile}
                 onAddAddress={handleAddAddress}
                 onRemoveAddress={handleRemoveAddress}
@@ -974,24 +1173,29 @@ export default function App() {
                 onLogout={() => {
                   void supabase.auth.signOut();
                   setHasSession(false);
-                  setState((prev) => ({
-                    ...prev,
-                    isAuthenticated: false,
-                  }));
+                  setAuthUserId(null);
+                  setState(createEmptyAppState(state.darkMode));
                   if (typeof window !== 'undefined') {
                     window.history.replaceState({}, '', '/login');
                   }
                 }}
-                onDeactivateAccount={() =>
-                  setState((prev) => ({
-                    ...prev,
-                    isAuthenticated: false,
-                    user: { ...prev.user, accountStatus: 'deactivated' },
-                  }))
-                }
-                onDeleteAccount={() => {
-                  const reset = createInitialAppState(false);
-                  setState(reset);
+                onDeactivateAccount={async () => {
+                  if (authUserId) {
+                    await updateProfileInDb(authUserId, { accountStatus: 'deactivated' });
+                  }
+                  await supabase.auth.signOut();
+                  setHasSession(false);
+                  setAuthUserId(null);
+                  setState(createEmptyAppState(state.darkMode));
+                }}
+                onDeleteAccount={async () => {
+                  if (authUserId) {
+                    await deleteAllUserDataInDb(authUserId);
+                  }
+                  await supabase.auth.signOut();
+                  setHasSession(false);
+                  setAuthUserId(null);
+                  setState(createEmptyAppState(false));
                 }}
               />
             )}
@@ -1037,7 +1241,7 @@ export default function App() {
         })}
       </nav>
 
-      {/* Mobile Navigation Drawer for all 9 Modules */}
+      {/* Mobile Navigation Drawer for all Modules */}
       {mobileMoreOpen && (
         <div
           role="dialog"
@@ -1094,11 +1298,11 @@ export default function App() {
       {/* Digital Receipt Modal */}
       <ReceiptModal
         booking={receiptBooking}
-        customerName={state.user.fullName}
+        customerName={displayName}
         onClose={() => setReceiptBooking(null)}
       />
 
-      {/* Feature 1: Interactive Waste Sorting Guide Modal */}
+      {/* Interactive Waste Sorting Guide Modal */}
       <WasteSortingModal
         open={sortingGuideOpen}
         onClose={() => setSortingGuideOpen(false)}
@@ -1108,7 +1312,7 @@ export default function App() {
         }}
       />
 
-      {/* Feature 3: Household / Commercial Impact Certificate Modal */}
+      {/* Household / Commercial Impact Certificate Modal */}
       <ImpactCertificateModal
         open={impactCertOpen}
         user={state.user}

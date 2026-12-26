@@ -216,20 +216,39 @@ export default function App() {
 
   const unreadCount = state.notifications.filter((n) => !n.read).length;
 
-  const navItems: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'dashboard', label: 'Home', icon: Home },
-    { id: 'book', label: 'Book Pickup', icon: PlusCircle },
-    { id: 'tracking', label: 'Track Pickup', icon: Navigation },
-    { id: 'centres', label: 'Recycling Hubs', icon: Recycle },
-    { id: 'rewards', label: 'EcoPoints', icon: Award },
-    { id: 'payments', label: 'Payments', icon: CreditCard },
-    { id: 'history', label: 'History', icon: Clock },
-    { id: 'dumping', label: 'Report Dumping', icon: AlertTriangle },
-    { id: 'collector', label: 'Collector Ops', icon: Truck },
-    { id: 'community', label: 'Community', icon: Users },
-    { id: 'profile', label: 'Profile', icon: User },
+  const navGroups: {
+    heading: string;
+    items: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string }> }[];
+  }[] = [
+    {
+      heading: 'Workspace',
+      items: [
+        { id: 'dashboard', label: 'Home', icon: Home },
+        { id: 'book', label: 'Book Pickup', icon: PlusCircle },
+        { id: 'tracking', label: 'Track Pickup', icon: Navigation },
+        { id: 'centres', label: 'Recycling Hubs', icon: Recycle },
+      ],
+    },
+    {
+      heading: 'Activity',
+      items: [
+        { id: 'rewards', label: 'EcoPoints', icon: Award },
+        { id: 'payments', label: 'Payments', icon: CreditCard },
+        { id: 'history', label: 'History', icon: Clock },
+      ],
+    },
+    {
+      heading: 'Community & Ops',
+      items: [
+        { id: 'dumping', label: 'Report Dumping', icon: AlertTriangle },
+        { id: 'collector', label: 'Collector Ops', icon: Truck },
+        { id: 'community', label: 'Community', icon: Users },
+        { id: 'profile', label: 'Profile', icon: User },
+      ],
+    },
   ];
 
+  const navItems = navGroups.flatMap((g) => g.items);
   const activeNavMeta = navItems.find((n) => n.id === activeTab) ?? navItems[0];
 
   const handleCompleteAuth = async (payload: {
@@ -797,8 +816,21 @@ export default function App() {
 
   if (!authChecked || loadingUserData) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F8F6] text-sm text-slate-600 dark:bg-[#0B120F] dark:text-slate-300">
-        {loadingUserData ? 'Loading your account...' : 'Checking session...'}
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F4F7F5] px-6 dark:bg-[#0A120F]">
+        <div className="flex flex-col items-center text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#0C7448] text-white shadow-sm">
+            <Leaf className="h-6 w-6" />
+          </div>
+          <p className="mt-4 font-display text-lg font-bold tracking-tight text-[#0F1C16] dark:text-[#EFF5F2]">
+            iclean Zm
+          </p>
+          <p className="mt-1 text-xs text-[#66786F] dark:text-[#8EA398]">
+            {loadingUserData ? 'Loading your account...' : 'Checking your session...'}
+          </p>
+          <div className="mt-5 h-1 w-32 overflow-hidden rounded-full bg-[#DFE6E1] dark:bg-[#203129]">
+            <div className="animate-indeterminate h-full w-1/2 rounded-full bg-[#0C7448] dark:bg-[#2FB377]" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -812,6 +844,11 @@ export default function App() {
         initialProvince={state.user.province}
         initialDistrict={state.user.district}
         initialStage={startOnAuth ? 'auth' : 'splash'}
+        darkMode={state.darkMode}
+        onToggleDarkMode={() => {
+          const nextDark = !state.darkMode;
+          setState((prev) => ({ ...prev, darkMode: nextDark }));
+        }}
         onSignupStateChange={(signingUp) => {
           suppressAutoLoginRef.current = signingUp;
         }}
@@ -831,14 +868,14 @@ export default function App() {
   return (
     <div
       data-app-ready="true"
-      className="min-h-screen bg-[#F6F8F6] text-slate-900 dark:bg-[#0B120F] dark:text-slate-100"
+      className="min-h-screen bg-[#F4F7F5] text-[#0F1C16] dark:bg-[#0A120F] dark:text-[#EFF5F2]"
     >
       <div className="flex min-h-screen">
-        {/* Desktop & Tablet Left Sidebar Navigation */}
-        <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between border-r border-slate-200 bg-white p-5 dark:border-[#22342B] dark:bg-[#111B16]">
-          <div>
-            <div className="flex items-center gap-3 px-2 py-1">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F7A4D] text-white">
+        {/* Desktop Left Sidebar Navigation */}
+        <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between border-r border-[#DFE6E1] bg-white px-4 py-5 dark:border-[#203129] dark:bg-[#111B17]">
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex items-center gap-3 px-2.5 pb-5 border-b border-[#EFF3F0] dark:border-[#1B2B23]">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0C7448] text-white shadow-xs">
                 <Leaf className="h-5 w-5" />
               </div>
               <span className="font-display text-xl font-bold tracking-tight whitespace-nowrap">
@@ -846,77 +883,95 @@ export default function App() {
               </span>
             </div>
 
-            <nav aria-label="Primary navigation" className="mt-7 space-y-1">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveTab(item.id)}
-                    className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-[#EAF4EE] font-semibold text-[#0F7A4D] dark:bg-[#193226] dark:text-emerald-300'
-                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#17251E] dark:hover:text-white'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </button>
-                );
-              })}
+            <nav aria-label="Primary navigation" className="mt-5 flex-1 space-y-5 overflow-y-auto pr-1">
+              {navGroups.map((group) => (
+                <div key={group.heading}>
+                  <p className="mb-1.5 px-2.5 text-[11px] font-medium text-[#66786F] dark:text-[#8EA398]">
+                    {group.heading}
+                  </p>
+                  <div className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeTab === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setActiveTab(item.id)}
+                          aria-current={active ? 'page' : undefined}
+                          className={`flex min-h-[40px] w-full items-center gap-3 rounded-lg px-2.5 text-[13.5px] font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                            active
+                              ? 'bg-[#E6F2EC] font-semibold text-[#0C7448] dark:bg-[#152B22] dark:text-[#2FB377]'
+                              : 'text-[#42544B] hover:bg-[#EFF3F0] hover:text-[#0F1C16] dark:text-[#BFD0C7] dark:hover:bg-[#16231E] dark:hover:text-white'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
             </nav>
           </div>
 
-          <div className="border-t border-slate-200 pt-4 dark:border-[#22342B]">
-            <div className="flex items-center gap-3 px-2">
+          <div className="mt-4 border-t border-[#DFE6E1] pt-3.5 dark:border-[#203129]">
+            <button
+              type="button"
+              onClick={() => setActiveTab('profile')}
+              className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-[#EFF3F0] dark:hover:bg-[#16231E] cursor-pointer"
+            >
               {state.user.avatarUrl ? (
                 <SignedImage
                   src={state.user.avatarUrl}
                   alt={displayName}
                   referrerPolicy="no-referrer"
-                  className="h-9 w-9 rounded-full object-cover border border-slate-200 dark:border-[#2A3F34]"
+                  className="h-9 w-9 shrink-0 rounded-full object-cover border border-[#DFE6E1] dark:border-[#2D4439]"
                 />
               ) : (
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#EAF4EE] text-xs font-bold text-[#0F7A4D] dark:bg-[#193226] dark:text-emerald-300">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#E6F2EC] text-xs font-bold text-[#0C7448] dark:bg-[#152B22] dark:text-[#2FB377]">
                   {initials || 'U'}
                 </div>
               )}
-              <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-slate-900 dark:text-white">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
                   {displayName}
                 </p>
-                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                <p className="truncate font-mono-tabular text-[11px] text-[#66786F] dark:text-[#8EA398]">
                   {state.user.district} · {state.user.currentPointsBalance} pts
                 </p>
               </div>
-            </div>
+            </button>
           </div>
         </aside>
 
         {/* Main Content Workspace */}
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Top Bar (Compact 52px mobile, clean 60px desktop) */}
-          <header className="sticky top-0 z-30 flex h-[52px] lg:h-[64px] items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 sm:px-6 lg:px-8 backdrop-blur-md dark:border-[#22342B] dark:bg-[#111B16]/95">
+          {/* Top Bar */}
+          <header className="sticky top-0 z-30 flex h-[54px] lg:h-[62px] items-center justify-between gap-4 border-b border-[#DFE6E1] bg-white/95 px-4 sm:px-6 lg:px-8 backdrop-blur-md dark:border-[#203129] dark:bg-[#111B17]/95">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileMoreOpen(true)}
                 aria-label="Open navigation menu"
-                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 lg:hidden dark:text-slate-200 dark:hover:bg-[#1A2922] cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-[#42544B] hover:bg-[#EFF3F0] lg:hidden dark:text-[#BFD0C7] dark:hover:bg-[#16231E] cursor-pointer"
               >
                 <Menu className="h-5 w-5" />
               </button>
               <span className="font-display text-base font-bold tracking-tight lg:hidden whitespace-nowrap">
                 iclean Zm
               </span>
-              <span className="hidden text-sm font-semibold text-slate-800 lg:inline dark:text-slate-100 whitespace-nowrap">
-                {activeNavMeta.label}
-              </span>
+              <div className="hidden lg:flex lg:items-center lg:gap-2 text-sm whitespace-nowrap">
+                <span className="text-[#66786F] dark:text-[#8EA398]">Workspace</span>
+                <span aria-hidden="true" className="text-[#C9D5CD] dark:text-[#2D4439]">/</span>
+                <span className="font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
+                  {activeNavMeta.label}
+                </span>
+              </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -927,7 +982,7 @@ export default function App() {
                   }
                 }}
                 aria-label="Toggle dark or light theme"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-[#2A3F34] dark:text-slate-200 dark:hover:bg-[#1A2922] cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DFE6E1] text-[#42544B] transition-colors hover:bg-[#EFF3F0] dark:border-[#203129] dark:text-[#BFD0C7] dark:hover:bg-[#16231E] cursor-pointer"
               >
                 {state.darkMode ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
               </button>
@@ -936,11 +991,11 @@ export default function App() {
                 type="button"
                 onClick={() => setNotificationsOpen((v) => !v)}
                 aria-label={`Notifications (${unreadCount} unread)`}
-                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-[#2A3F34] dark:text-slate-200 dark:hover:bg-[#1A2922] cursor-pointer"
+                className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[#DFE6E1] text-[#42544B] transition-colors hover:bg-[#EFF3F0] dark:border-[#203129] dark:text-[#BFD0C7] dark:hover:bg-[#16231E] cursor-pointer"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#C2651A] px-1 font-mono-tabular text-[10px] font-bold text-white">
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#B85D17] px-1 font-mono-tabular text-[10px] font-bold text-white">
                     {unreadCount}
                   </span>
                 )}
@@ -949,7 +1004,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab('book')}
-                className="hidden sm:inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#0F7A4D] px-4 text-xs font-semibold text-white hover:bg-[#0C643F] whitespace-nowrap shrink-0 cursor-pointer"
+                className="ui-btn-primary hidden sm:inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-4 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <PlusCircle className="h-3.5 w-3.5" />
                 <span>Book Pickup</span>
@@ -1011,7 +1066,7 @@ export default function App() {
           )}
 
           {/* Main Scrollable Viewport */}
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-10">
+          <main className="mx-auto w-full max-w-[1260px] flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8 lg:pb-12">
             {activeTab === 'dashboard' && (
               <DashboardView
                 user={state.user}
@@ -1249,45 +1304,59 @@ export default function App() {
           aria-label="Full navigation menu"
           className="fixed inset-0 z-50 flex bg-black/50 backdrop-blur-sm lg:hidden"
         >
-          <div className="flex w-72 flex-col justify-between bg-white p-5 dark:bg-[#111B16]">
-            <div>
-              <div className="flex items-center justify-between border-b border-slate-200 pb-4 dark:border-[#22342B]">
-                <span className="font-display text-lg font-bold">iclean Zm</span>
+          <div className="flex w-72 flex-col justify-between bg-white p-5 dark:bg-[#111B17]">
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div className="flex items-center justify-between border-b border-[#DFE6E1] pb-4 dark:border-[#203129]">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#0C7448] text-white">
+                    <Leaf className="h-4 w-4" />
+                  </div>
+                  <span className="font-display text-lg font-bold">iclean Zm</span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setMobileMoreOpen(false)}
                   aria-label="Close navigation menu"
-                  className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 cursor-pointer"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-[#66786F] hover:bg-[#EFF3F0] dark:hover:bg-[#16231E] cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <div className="mt-4 space-y-1">
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = activeTab === item.id;
-                  return (
-                    <button
-                      key={`mob-${item.id}`}
-                      type="button"
-                      onClick={() => {
-                        setActiveTab(item.id);
-                        setMobileMoreOpen(false);
-                      }}
-                      className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-sm font-medium cursor-pointer ${
-                        active
-                          ? 'bg-[#EAF4EE] font-semibold text-[#0F7A4D] dark:bg-[#193226] dark:text-emerald-300'
-                          : 'text-slate-700 dark:text-slate-200'
-                      }`}
-                    >
-                      <Icon className="h-4 w-4" />
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
+              <div className="mt-4 flex-1 space-y-4 overflow-y-auto">
+                {navGroups.map((group) => (
+                  <div key={`mob-grp-${group.heading}`}>
+                    <p className="mb-1 px-2.5 text-[11px] font-medium text-[#66786F] dark:text-[#8EA398]">
+                      {group.heading}
+                    </p>
+                    <div className="space-y-0.5">
+                      {group.items.map((item) => {
+                        const Icon = item.icon;
+                        const active = activeTab === item.id;
+                        return (
+                          <button
+                            key={`mob-${item.id}`}
+                            type="button"
+                            onClick={() => {
+                              setActiveTab(item.id);
+                              setMobileMoreOpen(false);
+                            }}
+                            className={`flex min-h-[42px] w-full items-center gap-3 rounded-lg px-2.5 text-sm font-medium transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#E6F2EC] font-semibold text-[#0C7448] dark:bg-[#152B22] dark:text-[#2FB377]'
+                                : 'text-[#42544B] hover:bg-[#EFF3F0] dark:text-[#BFD0C7] dark:hover:bg-[#16231E]'
+                            }`}
+                          >
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span>{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="mt-4 border-t border-[#DFE6E1] pt-3 text-[11px] text-[#66786F] dark:border-[#203129] dark:text-[#8EA398]">
               © 2026 iclean Zm · Chembe Mulila
             </p>
           </div>

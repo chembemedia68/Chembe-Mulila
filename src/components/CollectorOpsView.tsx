@@ -95,23 +95,23 @@ export const CollectorOpsView: React.FC<CollectorOpsViewProps> = ({
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
+          <h1 className="text-2xl font-bold text-[#0F1C16] sm:text-3xl dark:text-[#EFF5F2]">
             Collector & Fleet Operations
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[#66786F] dark:text-[#8EA398]">
             Manage national pickup dispatch queues, verify ZEMA handling compliance, and record weighbridge intake.
           </p>
         </div>
 
         <div>
-          <label htmlFor="ops-collector-filter" className="mb-1 block text-xs font-semibold">
+          <label htmlFor="ops-collector-filter" className="mb-1 block text-xs font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
             Filter by Assigned Collector
           </label>
           <select
             id="ops-collector-filter"
             value={selectedCollectorId}
             onChange={(e) => setSelectedCollectorId(e.target.value)}
-            className="min-h-[42px] rounded-xl border border-slate-200 bg-white px-3.5 text-sm dark:border-[#2A3F34] dark:bg-[#0F1A15]"
+            className="min-h-[42px] rounded-xl border border-[#DFE6E1] bg-white px-3.5 text-sm text-[#0F1C16] dark:border-[#203129] dark:bg-[#0D1612] dark:text-[#EFF5F2]"
           >
             <option value="all">All Active Fleet Collectors</option>
             {COLLECTORS.map((c) => (
@@ -125,46 +125,46 @@ export const CollectorOpsView: React.FC<CollectorOpsViewProps> = ({
 
       {/* Fleet KPI Summary */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#22342B] dark:bg-[#131E19]">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="ui-panel p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-[#66786F] dark:text-[#8EA398]">
             <span>Active Dispatch Queue</span>
-            <Truck className="h-4 w-4 text-[#0F7A4D]" />
+            <Truck className="h-4 w-4 text-[#0C7448] dark:text-[#2FB377]" />
           </div>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900 dark:text-white">
+          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
             {activeQueue.length}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[#66786F] dark:text-[#8EA398]">
             Scheduled pickups awaiting completion
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#22342B] dark:bg-[#131E19]">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="ui-panel p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-[#66786F] dark:text-[#8EA398]">
             <span>Weighbridge Verified</span>
-            <Scale className="h-4 w-4 text-[#C2651A]" />
+            <Scale className="h-4 w-4 text-[#B85D17] dark:text-[#E58E49]" />
           </div>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#0F7A4D] dark:text-emerald-400">
+          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#0C7448] dark:text-[#2FB377]">
             {completedToday.reduce(
               (sum, b) => sum + (b.verifiedWeightKg ?? b.estimatedWeightKg),
               0
             )}{' '}
             kg
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[#66786F] dark:text-[#8EA398]">
             Across {completedToday.length} completed dispatches
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#22342B] dark:bg-[#131E19]">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="ui-panel p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-[#66786F] dark:text-[#8EA398]">
             <span>Authorized Heavy / ZEMA Units</span>
-            <ShieldCheck className="h-4 w-4 text-[#0F7A4D]" />
+            <ShieldCheck className="h-4 w-4 text-[#0C7448] dark:text-[#2FB377]" />
           </div>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900 dark:text-white">
+          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
             {COLLECTORS.filter((c) => c.authorizedTiers.includes('authorized_heavy')).length} /{' '}
             {COLLECTORS.length}
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[#66786F] dark:text-[#8EA398]">
             Licensed for E-Waste & heavy haulage
           </p>
         </div>
@@ -191,15 +191,18 @@ export const CollectorOpsView: React.FC<CollectorOpsViewProps> = ({
 
       {/* Active Dispatch Queue with Live Weighbridge Intake */}
       <section className="space-y-4">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+        <h2 className="text-lg font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
           Active Dispatch & Weighbridge Queue
         </h2>
 
         {activeQueue.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-[#22342B] dark:bg-[#131E19]">
-            <ClipboardCheck className="mx-auto h-8 w-8 text-slate-300 dark:text-slate-600" />
-            <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <div className="ui-panel p-12 text-center">
+            <ClipboardCheck className="mx-auto h-9 w-9 text-[#9AAEA4] dark:text-[#4D6358]" />
+            <p className="mt-3 text-sm font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
               All queued jobs for this filter are complete.
+            </p>
+            <p className="mt-1 text-xs text-[#66786F] dark:text-[#8EA398]">
+              New bookings assigned to the fleet will appear here automatically.
             </p>
           </div>
         ) : (
@@ -218,16 +221,16 @@ export const CollectorOpsView: React.FC<CollectorOpsViewProps> = ({
               return (
                 <div
                   key={booking.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#22342B] dark:bg-[#131E19]"
+                  className="ui-panel-interactive p-6"
                 >
                   <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
                     <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-mono-tabular font-semibold text-slate-800 dark:text-slate-200">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#66786F] dark:text-[#8EA398]">
+                        <span className="font-mono-tabular font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
                           {booking.reference}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-[#C2651A]">
+                        <span className="font-semibold text-[#B85D17] dark:text-[#E58E49]">
                           {booking.status}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -241,16 +244,16 @@ export const CollectorOpsView: React.FC<CollectorOpsViewProps> = ({
                         <span className="font-mono-tabular">{formatZMW(booking.finalFeeZMW)}</span>
                       </div>
 
-                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      <h3 className="text-base font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
                         {cat.name} · Est. {booking.estimatedWeightKg} kg ({booking.quantityLabel})
                       </h3>
 
-                      <p className="text-xs text-slate-600 dark:text-slate-300">
+                      <p className="text-xs text-[#52635A] dark:text-[#98ADA2]">
                         Pickup: {booking.address}, {booking.township}, {booking.district} · Window:{' '}
                         {booking.scheduledDate} ({booking.scheduledTime})
                       </p>
 
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                      <p className="text-xs text-[#66786F] dark:text-[#8EA398]">
                         Assigned: {collector.name} ({collector.vehicleRegistration})
                       </p>
                     </div>
@@ -266,7 +269,7 @@ export const CollectorOpsView: React.FC<CollectorOpsViewProps> = ({
                               `Updated ${booking.reference} status to "${nextStatus}".`
                             );
                           }}
-                          className="min-h-[42px] rounded-xl border border-slate-200 px-3.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-[#2A3F34] dark:text-slate-100 dark:hover:bg-[#1C2C24] whitespace-nowrap cursor-pointer"
+                          className="min-h-[42px] rounded-xl border border-[#DFE6E1] px-3.5 text-xs font-semibold text-[#0F1C16] hover:bg-[#EFF3F0] dark:border-[#203129] dark:text-[#EFF5F2] dark:hover:bg-[#16231E] whitespace-nowrap shrink-0 cursor-pointer"
                         >
                           Advance to {nextStatus}
                         </button>
@@ -276,7 +279,7 @@ export const CollectorOpsView: React.FC<CollectorOpsViewProps> = ({
                         <div>
                           <label
                             htmlFor={`wb-${booking.id}`}
-                            className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300"
+                            className="mb-1 block text-[11px] font-semibold text-[#52635A] dark:text-[#98ADA2]"
                           >
                             Verified Weight (kg) · +{previewPoints} pts
                           </label>
@@ -293,16 +296,16 @@ export const CollectorOpsView: React.FC<CollectorOpsViewProps> = ({
                                 [booking.id]: e.target.value,
                               }))
                             }
-                            className="w-28 min-h-[42px] rounded-xl border border-slate-200 bg-white px-3 font-mono-tabular text-sm dark:border-[#2A3F34] dark:bg-[#0F1A15]"
+                            className="w-28 min-h-[42px] rounded-xl border border-[#DFE6E1] bg-white px-3 font-mono-tabular text-sm text-[#0F1C16] dark:border-[#203129] dark:bg-[#0D1612] dark:text-[#EFF5F2]"
                           />
                         </div>
 
                         <button
                           type="button"
                           onClick={() => handleWeighbridgeSubmit(booking)}
-                          className="min-h-[42px] rounded-xl bg-[#0F7A4D] px-4 text-xs font-semibold text-white hover:bg-[#0C643F] whitespace-nowrap cursor-pointer"
+                          className="ui-btn-primary min-h-[42px] rounded-xl px-4 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
                         >
-                          Complete & Credit Weighbridge
+                          Complete & Credit
                         </button>
                       </div>
                     </div>

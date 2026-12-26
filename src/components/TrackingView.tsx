@@ -48,10 +48,16 @@ export const TrackingView: React.FC<TrackingViewProps> = ({
 
   if (!activeBooking) {
     return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center dark:border-[#22342B] dark:bg-[#131E19]">
-        <Truck className="mx-auto h-10 w-10 text-slate-400" />
-        <h1 className="mt-3 text-xl font-bold">No Pickup Requests to Track</h1>
-        <p className="mt-1 text-sm text-slate-500">Book a waste pickup to track your collector live.</p>
+      <div className="ui-panel mx-auto max-w-xl p-12 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E8F4EE] text-[#0C7448] dark:bg-[#13291F] dark:text-[#2FB377]">
+          <Truck className="h-6 w-6" />
+        </div>
+        <h1 className="mt-4 text-xl font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
+          No Pickup Requests to Track
+        </h1>
+        <p className="mt-1.5 text-sm text-[#66786F] dark:text-[#8EA398]">
+          Once you schedule a collection, live collector location, ETA, and weighbridge status will appear here.
+        </p>
       </div>
     );
   }
@@ -131,13 +137,13 @@ export const TrackingView: React.FC<TrackingViewProps> = ({
           />
 
           {/* Pickup Progress Timeline */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#22342B] dark:bg-[#131E19]">
+          <div className="ui-panel p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs font-medium text-[#66786F] dark:text-[#8EA398]">
                   Booking {activeBooking.reference} · {cat.name}
                 </p>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                <h2 className="text-lg font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
                   Current Status: {activeBooking.status}
                 </h2>
               </div>
@@ -145,34 +151,60 @@ export const TrackingView: React.FC<TrackingViewProps> = ({
                 <button
                   type="button"
                   onClick={handleAdvanceStatus}
-                  className="min-h-[40px] rounded-xl border border-slate-200 px-3.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-[#2A3F34] dark:text-slate-100 dark:hover:bg-[#1C2C24] cursor-pointer"
+                  className="min-h-[38px] whitespace-nowrap shrink-0 rounded-xl border border-[#DFE6E1] px-3.5 text-xs font-semibold text-[#0F1C16] hover:bg-[#EFF3F0] dark:border-[#203129] dark:text-[#EFF5F2] dark:hover:bg-[#16231E] cursor-pointer"
                 >
                   Advance to {PICKUP_STATUS_FLOW[currentStepIdx + 1]}
                 </button>
               )}
             </div>
 
-            <ol className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {PICKUP_STATUS_FLOW.map((step, idx) => {
-                const done = currentStepIdx >= idx;
-                const current = activeBooking.status === step;
-                return (
-                  <li
-                    key={step}
-                    className={`rounded-xl border p-2.5 text-xs ${
-                      current
-                        ? 'border-[#0F7A4D] bg-[#EAF4EE] font-semibold text-[#0F7A4D] dark:border-emerald-400 dark:bg-[#193226] dark:text-emerald-300'
-                        : done
-                        ? 'border-slate-200 bg-slate-50 text-slate-800 dark:border-[#22342B] dark:bg-[#0F1A15] dark:text-slate-200'
-                        : 'border-slate-100 text-slate-400 dark:border-[#1D2D24] dark:text-slate-500'
-                    }`}
-                  >
-                    <span className="font-mono-tabular block text-[11px]">0{idx + 1}</span>
-                    <span className="mt-0.5 block whitespace-nowrap">{step}</span>
-                  </li>
-                );
-              })}
-            </ol>
+            {/* Clean connected step indicator (replaces boxy grid cards) */}
+            <div className="mt-5">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFF3F0] dark:bg-[#16231E]">
+                <div
+                  className="h-full rounded-full bg-[#0C7448] transition-all duration-300 dark:bg-[#2FB377]"
+                  style={{
+                    width: `${
+                      currentStepIdx >= 0
+                        ? Math.max(8, Math.round(((currentStepIdx + 1) / PICKUP_STATUS_FLOW.length) * 100))
+                        : 0
+                    }%`,
+                  }}
+                />
+              </div>
+              <ol className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-4">
+                {PICKUP_STATUS_FLOW.map((step, idx) => {
+                  const done = currentStepIdx >= idx;
+                  const current = activeBooking.status === step;
+                  return (
+                    <li key={step} className="flex items-center gap-2 text-xs">
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono-tabular text-[10px] font-bold ${
+                          current
+                            ? 'bg-[#0C7448] text-white dark:bg-[#2FB377] dark:text-[#07120D]'
+                            : done
+                            ? 'bg-[#E8F4EE] text-[#0C7448] dark:bg-[#13291F] dark:text-[#5CD09A]'
+                            : 'bg-[#EFF3F0] text-[#86978E] dark:bg-[#16231E] dark:text-[#667C71]'
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                      <span
+                        className={`whitespace-nowrap ${
+                          current
+                            ? 'font-bold text-[#0C7448] dark:text-[#5CD09A]'
+                            : done
+                            ? 'font-medium text-[#0F1C16] dark:text-[#EFF5F2]'
+                            : 'text-[#86978E] dark:text-[#667C71]'
+                        }`}
+                      >
+                        {step}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
 
             {(activeBooking.status === 'Cancelled' || activeBooking.status === 'Failed') && (
               <p className="mt-4 rounded-xl bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300">

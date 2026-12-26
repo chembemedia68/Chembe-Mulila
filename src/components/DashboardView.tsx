@@ -68,13 +68,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const co2SavedKg = impact.co2SavedKg;
 
   return (
-    <div className="space-y-8">
-      {/* 2-Column Hero Split with Balanced Alignment */}
+    <div className="animate-ui-in space-y-7">
+      {/* 2-Column Hero Split with Single Dominant Primary CTA */}
       <section className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 dark:border-[#22342B] dark:bg-[#131E19]">
+        <div className="ui-panel lg:col-span-7 flex flex-col justify-between p-6 sm:p-8">
           <div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-              <MapPin className="h-3.5 w-3.5 text-[#0F7A4D] dark:text-emerald-400" />
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#66786F] dark:text-[#8EA398]">
+              <MapPin className="h-3.5 w-3.5 text-[#0C7448] dark:text-[#2FB377]" />
               <span>
                 {user.township ? `${user.township}, ` : ''}
                 {user.district} District · {user.province} Province
@@ -85,8 +85,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </span>
             </div>
 
-            <div className="mt-4 flex items-center gap-4">
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-[#EAF4EE] dark:border-[#2A3F34] dark:bg-[#193226]">
+            <div className="mt-5 flex items-center gap-4">
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-[#DFE6E1] bg-[#E6F2EC] dark:border-[#2D4439] dark:bg-[#152B22]">
                 {user.avatarUrl ? (
                   <SignedImage
                     src={user.avatarUrl}
@@ -95,104 +95,108 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center text-base font-bold text-[#0F7A4D] dark:text-emerald-300">
+                  <div className="flex h-full w-full items-center justify-center text-base font-bold text-[#0C7448] dark:text-[#2FB377]">
                     {initials || 'U'}
                   </div>
                 )}
               </div>
-              <div>
-                <p className="text-xs font-semibold text-[#0F7A4D] dark:text-emerald-400">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-[#0C7448] dark:text-[#2FB377]">
                   {t.welcomeBack}
                 </p>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-white [text-wrap:balance]">
+                <h1 className="truncate text-2xl font-bold tracking-tight text-[#0F1C16] sm:text-3xl dark:text-[#EFF5F2] [text-wrap:balance]">
                   {displayUserName}
                 </h1>
               </div>
             </div>
 
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#42544B] dark:text-[#BFD0C7]">
               Your household recycling tier is{' '}
-              <strong className="font-semibold text-slate-900 dark:text-white">
+              <strong className="font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
                 {rewardLevel.levelName}
               </strong>
               . You have diverted{' '}
-              <strong className="font-mono-tabular text-slate-900 dark:text-white">
+              <strong className="font-mono-tabular text-[#0F1C16] dark:text-[#EFF5F2]">
                 {co2SavedKg} kg CO₂e
               </strong>{' '}
               from landfill across Zambia this season.
             </p>
+
+            {/* Primary & Secondary Action Pair */}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => onNavigate('book')}
+                className="ui-btn-primary inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold whitespace-nowrap cursor-pointer"
+              >
+                <PlusCircle className="h-4 w-4 shrink-0" />
+                <span>{t.bookPickup}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigate('centres')}
+                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-[#DFE6E1] bg-white px-5 py-2.5 text-sm font-semibold text-[#0F1C16] transition-colors hover:bg-[#EFF3F0] dark:border-[#203129] dark:bg-[#16231E] dark:text-[#EFF5F2] dark:hover:bg-[#1D2F27] whitespace-nowrap cursor-pointer"
+              >
+                <Recycle className="h-4 w-4 shrink-0 text-[#0C7448] dark:text-[#2FB377]" />
+                <span>{t.findCentres}</span>
+              </button>
+            </div>
           </div>
 
-          {/* Quick Action Shortcuts */}
-          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => onNavigate('book')}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0F7A4D] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0C643F] whitespace-nowrap cursor-pointer"
-            >
-              <PlusCircle className="h-4 w-4 shrink-0" />
-              <span>{t.bookPickup}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('centres')}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-[#2A3F34] dark:bg-[#192821] dark:text-slate-100 whitespace-nowrap cursor-pointer"
-            >
-              <Recycle className="h-4 w-4 shrink-0 text-[#0F7A4D] dark:text-emerald-400" />
-              <span>{t.findCentres}</span>
-            </button>
+          {/* Quiet Hairline Quick Links */}
+          <div className="mt-7 grid grid-cols-2 gap-x-6 gap-y-1 border-t border-[#DFE6E1] pt-4 sm:grid-cols-4 dark:border-[#203129]">
             <button
               type="button"
               onClick={() => onNavigate('tracking')}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-[#2A3F34] dark:bg-[#192821] dark:text-slate-100 whitespace-nowrap cursor-pointer"
+              className="group flex min-h-[40px] items-center gap-2 text-left text-xs font-medium text-[#42544B] transition-colors hover:text-[#0C7448] dark:text-[#BFD0C7] dark:hover:text-[#2FB377] whitespace-nowrap cursor-pointer"
             >
-              <Navigation className="h-4 w-4 shrink-0 text-[#C2651A]" />
-              <span>{t.trackCollector}</span>
+              <Navigation className="h-3.5 w-3.5 shrink-0 text-[#B85D17] dark:text-[#E58E49]" />
+              <span className="truncate">{t.trackCollector}</span>
             </button>
             <button
               type="button"
               onClick={() => onNavigate('rewards')}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-[#2A3F34] dark:bg-[#192821] dark:text-slate-100 whitespace-nowrap cursor-pointer"
+              className="group flex min-h-[40px] items-center gap-2 text-left text-xs font-medium text-[#42544B] transition-colors hover:text-[#0C7448] dark:text-[#BFD0C7] dark:hover:text-[#2FB377] whitespace-nowrap cursor-pointer"
             >
-              <Award className="h-4 w-4 shrink-0 text-[#C2651A]" />
-              <span>{t.myRewards}</span>
+              <Award className="h-3.5 w-3.5 shrink-0 text-[#B85D17] dark:text-[#E58E49]" />
+              <span className="truncate">{t.myRewards}</span>
             </button>
             <button
               type="button"
               onClick={onOpenSortingGuide}
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-[#2A3F34] dark:bg-[#192821] dark:text-slate-100 whitespace-nowrap cursor-pointer"
+              className="group flex min-h-[40px] items-center gap-2 text-left text-xs font-medium text-[#42544B] transition-colors hover:text-[#0C7448] dark:text-[#BFD0C7] dark:hover:text-[#2FB377] whitespace-nowrap cursor-pointer"
             >
-              <BookOpen className="h-4 w-4 shrink-0 text-[#0F7A4D] dark:text-emerald-400" />
-              <span>Waste Sorting Guide</span>
+              <BookOpen className="h-3.5 w-3.5 shrink-0 text-[#0C7448] dark:text-[#2FB377]" />
+              <span className="truncate">Sorting Guide</span>
             </button>
             <button
               type="button"
               onClick={onOpenImpactCertificate}
-              className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-[#2A3F34] dark:bg-[#192821] dark:text-slate-100 whitespace-nowrap cursor-pointer"
+              className="group flex min-h-[40px] items-center gap-2 text-left text-xs font-medium text-[#42544B] transition-colors hover:text-[#0C7448] dark:text-[#BFD0C7] dark:hover:text-[#2FB377] whitespace-nowrap cursor-pointer"
             >
-              <FileBadge2 className="h-4 w-4 shrink-0 text-[#C2651A]" />
-              <span>Impact Certificate</span>
+              <FileBadge2 className="h-3.5 w-3.5 shrink-0 text-[#B85D17] dark:text-[#E58E49]" />
+              <span className="truncate">Certificate</span>
             </button>
           </div>
         </div>
 
         {/* Hero Visual Panel */}
-        <div className="lg:col-span-5 relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 dark:border-[#22342B]">
+        <div className="lg:col-span-5 relative overflow-hidden rounded-2xl border border-[#DFE6E1] bg-[#0B1712] dark:border-[#203129]">
           <img
             src={ASSETS.heroLusaka}
             alt="iclean Zm smart collection fleet operating in Zambia"
             referrerPolicy="no-referrer"
-            className="h-60 w-full object-cover lg:h-full"
+            className="h-64 w-full object-cover lg:h-full"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/50 to-black/10 flex flex-col justify-end p-6">
-            <p className="text-xs font-semibold text-emerald-200">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#06120D]/92 via-[#06120D]/42 to-transparent flex flex-col justify-end p-6 sm:p-7">
+            <p className="text-xs font-semibold text-emerald-300">
               Environmental Impact Summary
             </p>
-            <p className="mt-1 text-lg font-bold text-white">
-              {totalRecycledKg} kg Recycled · {completedBookings.length} Pickups Completed
+            <p className="mt-1.5 font-display text-2xl font-bold tracking-tight text-white tabular-nums">
+              {totalRecycledKg} kg recycled
             </p>
-            <p className="mt-1 text-xs text-slate-100">
-              Equivalent to saving {Math.max(1, impact.treesSaved)} mature indigenous trees in Zambia.
+            <p className="mt-1 text-xs text-slate-200/90 tabular-nums">
+              {completedBookings.length} completed {completedBookings.length === 1 ? 'pickup' : 'pickups'} · {impact.treesSaved > 0 ? `Equivalent to saving ${impact.treesSaved} mature trees` : 'Complete a recycling pickup to start your impact tally'}
             </p>
           </div>
         </div>
@@ -200,56 +204,56 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Full-Width 4-Column KPI Strip */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#22342B] dark:bg-[#131E19]">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="ui-panel p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-[#66786F] dark:text-[#8EA398]">
             <span>{t.totalCollected}</span>
-            <Scale className="h-4 w-4 text-slate-400" />
+            <Scale className="h-4 w-4 text-[#66786F] dark:text-[#8EA398]" />
           </div>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900 dark:text-white">
-            {totalCollectedKg} kg
+          <p className="mt-2.5 font-mono-tabular text-[1.75rem] leading-none font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
+            {totalCollectedKg} <span className="text-sm font-medium text-[#66786F]">kg</span>
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-xs text-[#66786F] dark:text-[#8EA398]">
             Across {completedBookings.length} verified dispatches
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#22342B] dark:bg-[#131E19]">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="ui-panel p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-[#66786F] dark:text-[#8EA398]">
             <span>{t.totalRecycled}</span>
-            <Recycle className="h-4 w-4 text-[#0F7A4D]" />
+            <Recycle className="h-4 w-4 text-[#0C7448] dark:text-[#2FB377]" />
           </div>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#0F7A4D] dark:text-emerald-400">
-            {totalRecycledKg} kg
+          <p className="mt-2.5 font-mono-tabular text-[1.75rem] leading-none font-bold text-[#0C7448] dark:text-[#2FB377]">
+            {totalRecycledKg} <span className="text-sm font-medium opacity-75">kg</span>
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-xs text-[#66786F] dark:text-[#8EA398]">
             {totalCollectedKg > 0
               ? `${Math.round((totalRecycledKg / totalCollectedKg) * 100)}% material recovery rate`
               : 'Ready for first recycling pickup'}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#22342B] dark:bg-[#131E19]">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="ui-panel p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-[#66786F] dark:text-[#8EA398]">
             <span>{t.availablePoints}</span>
-            <Award className="h-4 w-4 text-[#C2651A]" />
+            <Award className="h-4 w-4 text-[#B85D17] dark:text-[#E58E49]" />
           </div>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#C2651A] dark:text-amber-400">
-            {user.currentPointsBalance.toLocaleString()} pts
+          <p className="mt-2.5 font-mono-tabular text-[1.75rem] leading-none font-bold text-[#B85D17] dark:text-[#E58E49]">
+            {user.currentPointsBalance.toLocaleString()} <span className="text-sm font-medium opacity-75">pts</span>
           </p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-xs text-[#66786F] dark:text-[#8EA398]">
             Tier: {rewardLevel.levelName}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#22342B] dark:bg-[#131E19]">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+        <div className="ui-panel p-5">
+          <div className="flex items-center justify-between text-xs font-medium text-[#66786F] dark:text-[#8EA398]">
             <span>{t.upcomingSchedule}</span>
-            <CalendarClock className="h-4 w-4 text-slate-400" />
+            <CalendarClock className="h-4 w-4 text-[#66786F] dark:text-[#8EA398]" />
           </div>
-          <p className="mt-2 font-mono-tabular text-lg font-bold text-slate-900 dark:text-white">
+          <p className="mt-2.5 font-mono-tabular text-xl leading-tight font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
             {nextPickup ? nextPickup.scheduledDate : 'None scheduled'}
           </p>
-          <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-2 truncate text-xs text-[#66786F] dark:text-[#8EA398]">
             {nextPickup
               ? `${nextPickup.scheduledTime} · ${nextPickup.status}`
               : 'Book a pickup to set your schedule'}
@@ -262,15 +266,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Active Pickup Requests & Recent History */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-7 rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#22342B] dark:bg-[#131E19]">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4 dark:border-[#22342B]">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+        <div className="ui-panel lg:col-span-7 p-6">
+          <div className="flex items-center justify-between border-b border-[#DFE6E1] pb-4 dark:border-[#203129]">
+            <h2 className="text-lg font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
               {t.activeRequests} ({activeBookings.length})
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('tracking')}
-              className="text-xs font-semibold text-[#0F7A4D] hover:underline dark:text-emerald-400 cursor-pointer"
+              className="text-xs font-semibold text-[#0C7448] hover:underline dark:text-[#2FB377] whitespace-nowrap cursor-pointer"
             >
               Open Live Tracker
             </button>
@@ -278,20 +282,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {activeBookings.length === 0 ? (
             <div className="py-10 text-center">
-              <Truck className="mx-auto h-8 w-8 text-slate-300 dark:text-slate-600" />
-              <p className="mt-3 text-sm font-medium text-slate-700 dark:text-slate-300">
-                No active pickup requests right now.
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#EFF3F0] text-[#66786F] dark:bg-[#16231E] dark:text-[#8EA398]">
+                <Truck className="h-6 w-6" />
+              </div>
+              <p className="mt-3 text-sm font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
+                No active pickup requests right now
+              </p>
+              <p className="mt-1 text-xs text-[#66786F] dark:text-[#8EA398]">
+                Schedule a household or commercial collection to track a collector here.
               </p>
               <button
                 type="button"
                 onClick={() => onNavigate('book')}
-                className="mt-4 min-h-[44px] rounded-xl bg-[#0F7A4D] px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+                className="ui-btn-primary mt-4 min-h-[42px] rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer"
               >
                 Book Your Next Pickup
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100 dark:divide-[#22342B]">
+            <div className="divide-y divide-[#EFF3F0] dark:divide-[#1B2B23]">
               {activeBookings.map((b) => {
                 const cat = getWasteCategoryInfo(b.category);
                 return (
@@ -300,28 +309,28 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     className="flex flex-wrap items-center justify-between gap-4 py-4"
                   >
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-mono-tabular font-semibold text-slate-800 dark:text-slate-200">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#66786F] dark:text-[#8EA398]">
+                        <span className="font-mono-tabular font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
                           {b.reference}
                         </span>
                         <span aria-hidden="true">·</span>
-                        <span className="font-semibold text-[#0F7A4D] dark:text-emerald-400">
+                        <span className="font-semibold text-[#0C7448] dark:text-[#2FB377]">
                           {b.status}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>{b.frequency}</span>
                       </div>
-                      <p className="mt-1 text-sm font-semibold text-slate-900 dark:text-white">
+                      <p className="mt-1 text-sm font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
                         {cat.name} ({b.estimatedWeightKg} kg)
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 truncate text-xs text-[#66786F] dark:text-[#8EA398]">
                         {b.address} · {b.scheduledDate} ({b.scheduledTime})
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => onTrackBooking(b.id)}
-                      className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-[#2A3F34] dark:text-slate-100 dark:hover:bg-[#1C2C24] cursor-pointer"
+                      className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border border-[#DFE6E1] px-3.5 py-2 text-xs font-semibold text-[#0F1C16] transition-colors hover:bg-[#EFF3F0] dark:border-[#203129] dark:text-[#EFF5F2] dark:hover:bg-[#16231E] cursor-pointer"
                     >
                       <span>Track</span>
                       <ChevronRight className="h-3.5 w-3.5" />
@@ -333,53 +342,59 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
 
           {/* Recent Collection History Preview */}
-          <div className="mt-6 border-t border-slate-200 pt-5 dark:border-[#22342B]">
+          <div className="mt-6 border-t border-[#DFE6E1] pt-5 dark:border-[#203129]">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
                 Recent Collection History
               </h3>
               <button
                 type="button"
                 onClick={() => onNavigate('history')}
-                className="text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white cursor-pointer"
+                className="text-xs font-semibold text-[#66786F] hover:text-[#0F1C16] dark:text-[#8EA398] dark:hover:text-white cursor-pointer"
               >
                 View All History
               </button>
             </div>
-            <div className="mt-3 space-y-2.5">
-              {bookings.slice(0, 3).map((b) => (
-                <div
-                  key={`hist-${b.id}`}
-                  className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300"
-                >
-                  <span className="truncate">
-                    {getWasteCategoryInfo(b.category).name} · {b.scheduledDate}
-                  </span>
-                  <span className="font-mono-tabular shrink-0 font-medium">
-                    {b.estimatedWeightKg} kg · {b.status}
-                  </span>
-                </div>
-              ))}
-            </div>
+            {bookings.length === 0 ? (
+              <p className="mt-3 text-xs text-[#66786F] dark:text-[#8EA398]">
+                Completed and past collections will appear here once you book your first pickup.
+              </p>
+            ) : (
+              <div className="mt-3 divide-y divide-[#EFF3F0] dark:divide-[#1B2B23]">
+                {bookings.slice(0, 3).map((b) => (
+                  <div
+                    key={`hist-${b.id}`}
+                    className="flex items-center justify-between py-2.5 text-xs text-[#42544B] dark:text-[#BFD0C7]"
+                  >
+                    <span className="truncate">
+                      {getWasteCategoryInfo(b.category).name} · {b.scheduledDate}
+                    </span>
+                    <span className="font-mono-tabular shrink-0 font-medium">
+                      {b.estimatedWeightKg} kg · {b.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
         {/* Environmental Tips & Service Announcements */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#22342B] dark:bg-[#131E19]">
+          <div className="ui-panel p-6">
             <div className="flex items-center gap-2">
-              <Leaf className="h-4 w-4 text-[#0F7A4D]" />
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              <Leaf className="h-4 w-4 text-[#0C7448] dark:text-[#2FB377]" />
+              <h2 className="text-base font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
                 {t.ecoTips}
               </h2>
             </div>
-            <div className="mt-4 divide-y divide-slate-100 dark:divide-[#22342B]">
+            <div className="mt-4 divide-y divide-[#EFF3F0] dark:divide-[#1B2B23]">
               {ENVIRONMENTAL_TIPS.map((tip) => (
                 <div key={tip.id} className="py-3 first:pt-0 last:pb-0">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                  <p className="text-sm font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
                     {tip.title}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  <p className="mt-1 text-xs leading-relaxed text-[#66786F] dark:text-[#8EA398]">
                     {tip.detail}
                   </p>
                 </div>
@@ -387,21 +402,21 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#22342B] dark:bg-[#131E19]">
+          <div className="ui-panel p-6">
             <div className="flex items-center gap-2">
-              <Megaphone className="h-4 w-4 text-[#C2651A]" />
-              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+              <Megaphone className="h-4 w-4 text-[#B85D17] dark:text-[#E58E49]" />
+              <h2 className="text-base font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
                 Collection Service Announcements
               </h2>
             </div>
-            <div className="mt-4 space-y-4">
+            <div className="mt-4 divide-y divide-[#EFF3F0] dark:divide-[#1B2B23]">
               {SERVICE_ANNOUNCEMENTS.map((ann) => (
-                <div key={ann.id}>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">{ann.date}</p>
-                  <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                <div key={ann.id} className="py-3 first:pt-0 last:pb-0">
+                  <p className="font-mono-tabular text-[11px] text-[#66786F] dark:text-[#8EA398]">{ann.date}</p>
+                  <p className="mt-0.5 text-sm font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
                     {ann.title}
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  <p className="mt-1 text-xs leading-relaxed text-[#66786F] dark:text-[#8EA398]">
                     {ann.body}
                   </p>
                 </div>

@@ -57,42 +57,42 @@ export const PaymentsView: React.FC<PaymentsViewProps> = ({
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl dark:text-white">
+        <h1 className="text-2xl font-bold text-[#0F1C16] sm:text-3xl dark:text-[#EFF5F2]">
           Payments & Wallet
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-sm text-[#66786F] dark:text-[#8EA398]">
           Pay via Airtel Money, MTN MoMo, or Cash; track references, download invoices, and manage refunds.
         </p>
       </div>
 
       {/* Summary Strip */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#22342B] dark:bg-[#131E19]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Total Settled Payments</p>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold text-slate-900 dark:text-white">
+        <div className="ui-panel p-5">
+          <p className="text-xs font-medium text-[#66786F] dark:text-[#8EA398]">Total Settled Payments</p>
+          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
             {formatZMW(totalPaid)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Across {payments.length} transaction records</p>
+          <p className="mt-1 text-xs text-[#66786F] dark:text-[#8EA398]">Across {payments.length} transaction records</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#22342B] dark:bg-[#131E19]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Collection Fee Discounts Saved</p>
-          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#0F7A4D] dark:text-emerald-400">
+        <div className="ui-panel p-5">
+          <p className="text-xs font-medium text-[#66786F] dark:text-[#8EA398]">Collection Fee Discounts Saved</p>
+          <p className="mt-2 font-mono-tabular text-2xl font-bold text-[#0C7448] dark:text-[#2FB377]">
             {formatZMW(totalSaved)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Recurring & promo savings</p>
+          <p className="mt-1 text-xs text-[#66786F] dark:text-[#8EA398]">Recurring & promo savings</p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#22342B] dark:bg-[#131E19]">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Supported Payment Channels</p>
-          <div className="mt-2 flex flex-wrap gap-2">
+        <div className="ui-panel p-5">
+          <p className="text-xs font-medium text-[#66786F] dark:text-[#8EA398]">Preferred Payment Channel</p>
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
             {(['Airtel Money', 'MTN MoMo', 'Cash'] as PaymentMethod[]).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setSelectedMethod(m)}
-                className={`min-h-[36px] rounded-lg border px-2.5 text-xs font-semibold cursor-pointer ${
+                className={`min-h-[34px] whitespace-nowrap shrink-0 rounded-lg border px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
                   selectedMethod === m
-                    ? 'border-[#0F7A4D] bg-[#EAF4EE] text-[#0F7A4D] dark:bg-[#193226] dark:text-emerald-300'
-                    : 'border-slate-200 text-slate-600 dark:border-[#2A3F34] dark:text-slate-300'
+                    ? 'border-[#0C7448] bg-[#E8F4EE] text-[#0C7448] dark:border-[#2FB377] dark:bg-[#13291F] dark:text-[#5CD09A]'
+                    : 'border-[#DFE6E1] text-[#33443C] hover:bg-[#EFF3F0] dark:border-[#203129] dark:text-[#B4C4BC] dark:hover:bg-[#16231E]'
                 }`}
               >
                 {m}
@@ -115,11 +115,11 @@ export const PaymentsView: React.FC<PaymentsViewProps> = ({
       {/* Promo Code Verifier */}
       <form
         onSubmit={handleCheckPromo}
-        className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-[#22342B] dark:bg-[#131E19]"
+        className="ui-panel flex flex-wrap items-end gap-3 p-5"
       >
         <div className="min-w-[220px] flex-1">
-          <label htmlFor="pay-promo" className="mb-1 flex items-center gap-1.5 text-xs font-semibold">
-            <Tag className="h-3.5 w-3.5 text-[#0F7A4D]" />
+          <label htmlFor="pay-promo" className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
+            <Tag className="h-3.5 w-3.5 text-[#0C7448] dark:text-[#2FB377]" />
             <span>Verify Promo Code</span>
           </label>
           <input
@@ -128,134 +128,155 @@ export const PaymentsView: React.FC<PaymentsViewProps> = ({
             value={promoCheckInput}
             onChange={(e) => setPromoCheckInput(e.target.value)}
             placeholder="ICLEAN20, LUSAKA10, or ECOWEEK"
-            className="w-full min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 font-mono-tabular text-xs uppercase dark:border-[#2A3F34] dark:bg-[#0F1A15]"
+            className="w-full min-h-[44px] rounded-xl border border-[#DFE6E1] bg-white px-3.5 font-mono-tabular text-xs uppercase text-[#0F1C16] placeholder:text-[#86978E] dark:border-[#203129] dark:bg-[#0D1612] dark:text-[#EFF5F2]"
           />
         </div>
         <button
           type="submit"
-          className="min-h-[44px] rounded-xl bg-[#0F7A4D] px-5 text-xs font-semibold text-white hover:bg-[#0C643F] cursor-pointer"
+          className="ui-btn-primary min-h-[44px] whitespace-nowrap shrink-0 rounded-xl px-5 text-xs font-semibold cursor-pointer"
         >
           Validate Promo
         </button>
         {promoResult && (
-          <p className="w-full text-xs font-medium text-slate-700 dark:text-slate-300">
+          <p className="w-full text-xs font-medium text-[#33443C] dark:text-[#B4C4BC]">
             {promoResult}
           </p>
         )}
       </form>
 
       {/* Transaction Ledger */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#22342B] dark:bg-[#131E19]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4 dark:border-[#22342B]">
+      <section className="ui-panel p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DFE6E1] pb-4 dark:border-[#203129]">
           <div className="flex items-center gap-2">
-            <CreditCard className="h-4 w-4 text-[#0F7A4D]" />
-            <h2 className="text-lg font-bold">Secure Payment History & Digital Invoices</h2>
+            <CreditCard className="h-4 w-4 text-[#0C7448] dark:text-[#2FB377]" />
+            <h2 className="text-lg font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
+              Secure Payment History & Digital Invoices
+            </h2>
           </div>
-          <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#0F7A4D]" />
+          <span className="inline-flex items-center gap-1.5 text-xs text-[#66786F] dark:text-[#8EA398]">
+            <ShieldCheck className="h-3.5 w-3.5 text-[#0C7448] dark:text-[#2FB377]" />
             Verified Transaction Records
           </span>
         </div>
 
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200 text-slate-500 dark:border-[#22342B]">
-              <tr>
-                <th className="py-2.5 pr-3">Payment Ref</th>
-                <th className="py-2.5 pr-3">Booking Ref</th>
-                <th className="py-2.5 pr-3">Date</th>
-                <th className="py-2.5 pr-3">Method</th>
-                <th className="py-2.5 pr-3">Status</th>
-                <th className="py-2.5 pr-3 text-right">Amount</th>
-                <th className="py-2.5 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-[#22342B]">
-              {payments.map((p) => {
-                const relatedBooking = bookings.find((b) => b.reference === p.bookingRef);
-                return (
-                  <tr key={p.id}>
-                    <td className="py-3 pr-3 font-mono-tabular font-semibold whitespace-nowrap">
-                      {p.reference}
-                    </td>
-                    <td className="py-3 pr-3 font-mono-tabular whitespace-nowrap">
-                      {p.bookingRef}
-                    </td>
-                    <td className="py-3 pr-3 font-mono-tabular whitespace-nowrap">{p.date}</td>
-                    <td className="py-3 pr-3 whitespace-nowrap">{p.method}</td>
-                    <td className="py-3 pr-3 whitespace-nowrap">
-                      <span
-                        className={`font-semibold ${
-                          p.status === 'Paid'
-                            ? 'text-[#0F7A4D] dark:text-emerald-400'
-                            : p.status === 'Failed' || p.status === 'Disputed'
-                            ? 'text-red-600 dark:text-red-400'
-                            : 'text-[#C2651A]'
-                        }`}
-                      >
-                        {p.status}
-                      </span>
-                    </td>
-                    <td className="py-3 pr-3 text-right font-mono-tabular font-semibold whitespace-nowrap">
-                      {formatZMW(p.amountZMW)}
-                    </td>
-                    <td className="py-3 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
-                        {relatedBooking && (
-                          <button
-                            type="button"
-                            onClick={() => onOpenReceipt(relatedBooking)}
-                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 font-medium hover:bg-slate-50 dark:border-[#2A3F34] cursor-pointer"
-                          >
-                            <FileText className="h-3.5 w-3.5" />
-                            <span>Invoice</span>
-                          </button>
-                        )}
-                        {p.status === 'Failed' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onRetryPayment(p.id, selectedMethod);
-                              setActionFeedback(
-                                `Payment ${p.reference} settled successfully via ${selectedMethod}.`
-                              );
-                            }}
-                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#0F7A4D] px-2.5 font-semibold text-white cursor-pointer"
-                          >
-                            <RefreshCw className="h-3.5 w-3.5" />
-                            <span>Retry</span>
-                          </button>
-                        )}
-                        {p.status === 'Paid' && !p.refundRequested && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onRequestRefund(p.id);
-                              setActionFeedback(`Refund request submitted for ${p.reference}.`);
-                            }}
-                            className="min-h-[34px] rounded-lg border border-slate-200 px-2.5 font-medium hover:bg-slate-50 dark:border-[#2A3F34] cursor-pointer"
-                          >
-                            Refund
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDisputeTargetId(disputeTargetId === p.id ? null : p.id)
-                          }
-                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 font-medium text-slate-600 hover:bg-slate-50 dark:border-[#2A3F34] dark:text-slate-300 cursor-pointer"
+        {payments.length === 0 ? (
+          <div className="py-12 text-center">
+            <CreditCard className="mx-auto h-9 w-9 text-[#9AAEA4] dark:text-[#4D6358]" />
+            <p className="mt-3 text-sm font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
+              No payment records yet
+            </p>
+            <p className="mt-1 text-xs text-[#66786F] dark:text-[#8EA398]">
+              Invoices and Airtel Money, MTN MoMo, or cash receipts will appear here after your first booking.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="border-b border-[#DFE6E1] text-[#66786F] dark:border-[#203129] dark:text-[#8EA398]">
+                <tr>
+                  <th className="py-2.5 pr-3 font-semibold">Payment Ref</th>
+                  <th className="py-2.5 pr-3 font-semibold">Booking Ref</th>
+                  <th className="py-2.5 pr-3 font-semibold">Date</th>
+                  <th className="py-2.5 pr-3 font-semibold">Method</th>
+                  <th className="py-2.5 pr-3 font-semibold">Status</th>
+                  <th className="py-2.5 pr-3 text-right font-semibold">Amount</th>
+                  <th className="py-2.5 text-right font-semibold">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EFF3F0] dark:divide-[#1C2B24]">
+                {payments.map((p) => {
+                  const relatedBooking = bookings.find((b) => b.reference === p.bookingRef);
+                  return (
+                    <tr
+                      key={p.id}
+                      className="transition-colors hover:bg-[#F7FAF8] dark:hover:bg-[#15211C]"
+                    >
+                      <td className="py-3 pr-3 font-mono-tabular font-semibold whitespace-nowrap text-[#0F1C16] dark:text-[#EFF5F2]">
+                        {p.reference}
+                      </td>
+                      <td className="py-3 pr-3 font-mono-tabular whitespace-nowrap text-[#33443C] dark:text-[#B4C4BC]">
+                        {p.bookingRef}
+                      </td>
+                      <td className="py-3 pr-3 font-mono-tabular whitespace-nowrap text-[#66786F] dark:text-[#8EA398]">
+                        {p.date}
+                      </td>
+                      <td className="py-3 pr-3 whitespace-nowrap text-[#33443C] dark:text-[#B4C4BC]">
+                        {p.method}
+                      </td>
+                      <td className="py-3 pr-3 whitespace-nowrap">
+                        <span
+                          className={`font-semibold ${
+                            p.status === 'Paid'
+                              ? 'text-[#0C7448] dark:text-[#2FB377]'
+                              : p.status === 'Failed' || p.status === 'Disputed'
+                              ? 'text-red-600 dark:text-red-400'
+                              : 'text-[#B85D17] dark:text-[#E58E49]'
+                          }`}
                         >
-                          <AlertCircle className="h-3.5 w-3.5" />
-                          <span>Dispute</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                          {p.status}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-3 text-right font-mono-tabular font-semibold whitespace-nowrap text-[#0F1C16] dark:text-[#EFF5F2]">
+                        {formatZMW(p.amountZMW)}
+                      </td>
+                      <td className="py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2">
+                          {relatedBooking && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenReceipt(relatedBooking)}
+                              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#DFE6E1] px-2.5 font-medium text-[#0F1C16] hover:bg-[#EFF3F0] dark:border-[#203129] dark:text-[#EFF5F2] dark:hover:bg-[#1C2B24] cursor-pointer"
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                              <span>Invoice</span>
+                            </button>
+                          )}
+                          {p.status === 'Failed' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onRetryPayment(p.id, selectedMethod);
+                                setActionFeedback(
+                                  `Payment ${p.reference} settled successfully via ${selectedMethod}.`
+                                );
+                              }}
+                              className="ui-btn-primary inline-flex min-h-[34px] items-center gap-1 rounded-lg px-2.5 font-semibold cursor-pointer"
+                            >
+                              <RefreshCw className="h-3.5 w-3.5" />
+                              <span>Retry</span>
+                            </button>
+                          )}
+                          {p.status === 'Paid' && !p.refundRequested && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onRequestRefund(p.id);
+                                setActionFeedback(`Refund request submitted for ${p.reference}.`);
+                              }}
+                              className="min-h-[34px] rounded-lg border border-[#DFE6E1] px-2.5 font-medium text-[#0F1C16] hover:bg-[#EFF3F0] dark:border-[#203129] dark:text-[#EFF5F2] dark:hover:bg-[#1C2B24] cursor-pointer"
+                            >
+                              Refund
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDisputeTargetId(disputeTargetId === p.id ? null : p.id)
+                            }
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#DFE6E1] px-2.5 font-medium text-[#66786F] hover:bg-[#EFF3F0] hover:text-[#0F1C16] dark:border-[#203129] dark:text-[#8EA398] dark:hover:bg-[#1C2B24] cursor-pointer"
+                          >
+                            <AlertCircle className="h-3.5 w-3.5" />
+                            <span>Dispute</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
         {disputeTargetId && (
           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-[#2A3F34] dark:bg-[#0F1A15]">

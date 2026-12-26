@@ -788,9 +788,9 @@ export const BookingView: React.FC<BookingViewProps> = ({
         </div>
 
         {/* Right Sticky Summary & Payment Method Column */}
-        <aside className="lg:col-span-4 space-y-6">
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#22342B] dark:bg-[#131E19]">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+        <aside className="lg:col-span-4 space-y-6 lg:self-start lg:sticky lg:top-24">
+          <div className="ui-panel p-6">
+            <h2 className="text-base font-bold text-[#0F1C16] dark:text-[#EFF5F2]">
               Available Collector Services & Checkout
             </h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -878,14 +878,14 @@ export const BookingView: React.FC<BookingViewProps> = ({
 
             <button
               type="submit"
-              className="mt-5 w-full min-h-[48px] rounded-xl bg-[#0F7A4D] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0C643F] cursor-pointer"
+              className="ui-btn-primary mt-5 w-full min-h-[48px] rounded-xl px-5 py-3 text-sm font-semibold cursor-pointer"
             >
               Confirm Waste Pickup Booking
             </button>
           </div>
 
           {/* Reschedule / Cancel Upcoming Bookings */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#22342B] dark:bg-[#131E19]">
+          <div className="ui-panel p-6">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               Manage Scheduled Bookings ({manageableBookings.length})
             </h3>

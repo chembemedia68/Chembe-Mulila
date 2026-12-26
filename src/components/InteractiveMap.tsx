@@ -62,7 +62,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = (props) => {
   return (
     <div
       data-testid={`interactive-map-${props.mode}`}
-      className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-[#EAF2EC] dark:border-[#22342B] dark:bg-[#0F1A15]"
+      className="relative w-full overflow-hidden rounded-2xl border border-[#DFE6E1] bg-[#E8F1EB] shadow-sm dark:border-[#203129] dark:bg-[#0D1612]"
     >
       <div className="relative h-72 sm:h-80 w-full select-none overflow-hidden">
         <div
@@ -113,13 +113,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = (props) => {
                   y1="74"
                   x2="74"
                   y2="34"
-                  stroke="#0F7A4D"
+                  stroke="#0C7448"
                   strokeWidth="1.6"
                   strokeDasharray="2.5 1.8"
                 />
-                <circle cx="22" cy="74" r="2.2" fill="#64748B" />
-                <circle cx="74" cy="34" r="3.4" fill="#C2651A" opacity="0.22" />
-                <circle cx="74" cy="34" r="1.8" fill="#C2651A" />
+                <circle cx="22" cy="74" r="2.2" fill="#66786F" />
+                <circle cx="74" cy="34" r="3.6" fill="#B85D17" opacity="0.22" />
+                <circle cx="74" cy="34" r="1.8" fill="#B85D17" />
               </g>
             )}
           </svg>
@@ -219,7 +219,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = (props) => {
         </div>
 
         {/* Bottom coordinate telemetry strip */}
-        <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-xs text-slate-700 backdrop-blur-sm dark:border-[#2A3F34] dark:bg-[#131E19]/95 dark:text-slate-300">
+        <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DFE6E1]/90 bg-white/95 px-3.5 py-2.5 text-xs text-[#33443C] shadow-sm backdrop-blur-md dark:border-[#203129] dark:bg-[#111B17]/95 dark:text-[#BFD0C7]">
           {props.mode === 'tracking' && (
             <>
               <div className="flex items-center gap-2 font-medium">

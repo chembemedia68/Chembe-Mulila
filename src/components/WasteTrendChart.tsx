@@ -69,62 +69,66 @@ export const WasteTrendChart: React.FC<WasteTrendChartProps> = ({ bookings }) =>
   const activePoint = series[Math.min(activeIdx, series.length - 1)] ?? series[series.length - 1];
   const activeX = xScale(activePoint.monthLabel) ?? 0;
 
+  const hasActivity = series.some((d) => d.collectedKg > 0 || d.recycledKg > 0);
+
   return (
     <section
       aria-labelledby="waste-trend-heading"
       data-testid="d3-waste-trend-chart"
-      className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-[#22342B] dark:bg-[#131E19]"
+      className="ui-panel p-6"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-4 dark:border-[#22342B]">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#DFE6E1] pb-4 dark:border-[#203129]">
         <div>
           <h2
             id="waste-trend-heading"
-            className="text-lg font-bold text-slate-900 dark:text-white"
+            className="text-lg font-bold text-[#0F1C16] dark:text-[#EFF5F2]"
           >
-            Monthly Waste Collected vs. Recycled Trend
+            Monthly Waste Collected vs. Recycled
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            6-month household impact trajectory (kg) · Hover or tap any month to inspect
+          <p className="mt-0.5 text-xs text-[#66786F] dark:text-[#8EA398]">
+            {hasActivity
+              ? '6-month impact trajectory (kg) · Hover or tap any month to inspect'
+              : 'Complete a pickup to populate your 6-month recycling trend'}
           </p>
         </div>
 
-        {/* Clean Unboxed Legend & Selected Month Telemetry */}
+        {/* Clean Unboxed Legend */}
         <div className="flex flex-wrap items-center gap-5 text-xs">
           <div className="flex items-center gap-2">
-            <span className="inline-block h-0.5 w-4 bg-slate-500 dark:bg-slate-400" />
-            <span className="font-medium text-slate-700 dark:text-slate-300">
+            <span className="inline-block h-0.5 w-4 bg-[#66786F] dark:bg-[#8EA398]" />
+            <span className="font-medium text-[#42544B] dark:text-[#BFD0C7]">
               Collected (kg)
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="inline-block h-0.5 w-4 bg-[#0F7A4D] dark:bg-emerald-400" />
-            <span className="font-medium text-[#0F7A4D] dark:text-emerald-400">
+            <span className="inline-block h-0.5 w-4 bg-[#0C7448] dark:bg-[#2FB377]" />
+            <span className="font-medium text-[#0C7448] dark:text-[#2FB377]">
               Recycled (kg)
             </span>
           </div>
         </div>
       </div>
 
-      {/* Interactive Selected-Month Readout */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F6F8F6] px-4 py-2.5 text-xs dark:bg-[#0F1A15]">
+      {/* Unboxed Selected-Month Readout */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFF3F0] py-3 text-xs dark:border-[#1B2B23]">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-slate-900 dark:text-white">
-            {activePoint.monthLabel} 2026
+          <span className="font-semibold text-[#0F1C16] dark:text-[#EFF5F2]">
+            {activePoint.monthLabel}
           </span>
-          <span aria-hidden="true" className="text-slate-400">
+          <span aria-hidden="true" className="text-[#C9D5CD] dark:text-[#2D4439]">
             ·
           </span>
-          <span className="font-mono-tabular text-slate-700 dark:text-slate-300">
-            Collected: <strong>{activePoint.collectedKg} kg</strong>
+          <span className="font-mono-tabular text-[#42544B] dark:text-[#BFD0C7]">
+            Collected <strong>{activePoint.collectedKg} kg</strong>
           </span>
-          <span aria-hidden="true" className="text-slate-400">
+          <span aria-hidden="true" className="text-[#C9D5CD] dark:text-[#2D4439]">
             ·
           </span>
-          <span className="font-mono-tabular text-[#0F7A4D] dark:text-emerald-400">
-            Recycled: <strong>{activePoint.recycledKg} kg</strong>
+          <span className="font-mono-tabular text-[#0C7448] dark:text-[#2FB377]">
+            Recycled <strong>{activePoint.recycledKg} kg</strong>
           </span>
         </div>
-        <span className="font-mono-tabular font-semibold text-[#C2651A] dark:text-amber-400">
+        <span className="font-mono-tabular font-semibold text-[#B85D17] dark:text-[#E58E49]">
           {activePoint.recoveryRatePct}% diversion rate
         </span>
       </div>
@@ -139,8 +143,8 @@ export const WasteTrendChart: React.FC<WasteTrendChartProps> = ({ bookings }) =>
         >
           <defs>
             <linearGradient id="iclean-recycled-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#0F7A4D" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="#0F7A4D" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="#0C7448" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="#0C7448" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -155,14 +159,14 @@ export const WasteTrendChart: React.FC<WasteTrendChartProps> = ({ bookings }) =>
                     x2={innerWidth}
                     y1={0}
                     y2={0}
-                    className="stroke-slate-200 dark:stroke-[#22342B]"
+                    className="stroke-[#DFE6E1] dark:stroke-[#203129]"
                     strokeDasharray="3 3"
                   />
                   <text
                     x={-10}
                     y={4}
                     textAnchor="end"
-                    className="fill-slate-500 dark:fill-slate-400 text-[11px] font-mono-tabular"
+                    className="fill-[#66786F] dark:fill-[#8EA398] text-[11px] font-mono-tabular"
                   >
                     {tick}
                   </text>
@@ -175,7 +179,7 @@ export const WasteTrendChart: React.FC<WasteTrendChartProps> = ({ bookings }) =>
               x={-10}
               y={-13}
               textAnchor="end"
-              className="fill-slate-400 dark:fill-slate-500 text-[10px] font-semibold"
+              className="fill-[#86978E] dark:fill-[#667C71] text-[10px] font-semibold"
             >
               kg
             </text>
@@ -186,7 +190,7 @@ export const WasteTrendChart: React.FC<WasteTrendChartProps> = ({ bookings }) =>
               x2={activeX}
               y1={0}
               y2={innerHeight}
-              className="stroke-[#0F7A4D]/35 dark:stroke-emerald-400/35"
+              className="stroke-[#0C7448]/35 dark:stroke-[#2FB377]/35"
               strokeWidth={1.5}
               strokeDasharray="4 3"
             />
@@ -198,7 +202,7 @@ export const WasteTrendChart: React.FC<WasteTrendChartProps> = ({ bookings }) =>
             <path
               d={collectedPath}
               fill="none"
-              className="stroke-slate-500 dark:stroke-slate-400"
+              className="stroke-[#66786F] dark:stroke-[#8EA398]"
               strokeWidth={2.25}
               strokeDasharray="5 4"
             />
@@ -207,7 +211,7 @@ export const WasteTrendChart: React.FC<WasteTrendChartProps> = ({ bookings }) =>
             <path
               d={recycledPath}
               fill="none"
-              className="stroke-[#0F7A4D] dark:stroke-emerald-400"
+              className="stroke-[#0C7448] dark:stroke-[#2FB377]"
               strokeWidth={2.75}
             />
 
@@ -227,8 +231,8 @@ export const WasteTrendChart: React.FC<WasteTrendChartProps> = ({ bookings }) =>
                     textAnchor="middle"
                     className={`text-[11px] ${
                       isSelected
-                        ? 'fill-slate-900 dark:fill-white font-semibold'
-                        : 'fill-slate-500 dark:fill-slate-400'
+                        ? 'fill-[#0F1C16] dark:fill-[#EFF5F2] font-semibold'
+                        : 'fill-[#66786F] dark:fill-[#8EA398]'
                     }`}
                   >
                     {d.monthLabel}
@@ -239,7 +243,7 @@ export const WasteTrendChart: React.FC<WasteTrendChartProps> = ({ bookings }) =>
                     cx={cx}
                     cy={cyCollected}
                     r={isSelected ? 5.5 : 3.5}
-                    className="fill-white stroke-slate-500 dark:fill-[#131E19] dark:stroke-slate-400"
+                    className="fill-white stroke-[#66786F] dark:fill-[#111B17] dark:stroke-[#8EA398]"
                     strokeWidth={2}
                   />
 
@@ -248,7 +252,7 @@ export const WasteTrendChart: React.FC<WasteTrendChartProps> = ({ bookings }) =>
                     cx={cx}
                     cy={cyRecycled}
                     r={isSelected ? 6 : 4}
-                    className="fill-[#0F7A4D] stroke-white dark:fill-emerald-400 dark:stroke-[#131E19]"
+                    className="fill-[#0C7448] stroke-white dark:fill-[#2FB377] dark:stroke-[#111B17]"
                     strokeWidth={2}
                   />
 
